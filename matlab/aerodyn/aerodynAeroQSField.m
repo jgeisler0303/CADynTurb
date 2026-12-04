@@ -93,6 +93,13 @@ Matlab2FAST(FST, FST_file, fst_tfile)
 c= onCleanup(@()delete_temp({ad_tpath, ed_tpath, fst_tfile}));
 
 aerodyndata= aerodynAeroField(LAM, TH, fst_tfile, outputs, param);
+% steady state = last sample; models with states (e.g. AFAeroMod 2 with a longer Tmax) need time
+% to settle, the default Tmax gives a single sample
+for i= 1:numel(aerodyndata)
+    for fn= fieldnames(aerodyndata)'
+        aerodyndata(i).(fn{1})= aerodyndata(i).(fn{1})(end, :);
+    end
+end
 
 fields= fieldnames(aerodyndata);
 for i_field= 1:length(fields)

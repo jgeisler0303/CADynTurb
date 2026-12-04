@@ -37,6 +37,10 @@ if ext==".fst"
     tilt = GetFASTPar(elastodynConfig, 'ShftTilt')/180*pi;
     x_rot = -OverHang * cos(tilt);
     file_path = strrep(file_path, '.fst', '.outb');
+    % OpenFAST with external control (COMPILE_SIMULINK, e.g. the library plant) names it .SFunc.outb
+    if ~exist(file_path, 'file') && exist(strrep(file_path, '.outb', '.SFunc.outb'), 'file')
+        file_path = strrep(file_path, '.outb', '.SFunc.outb');
+    end
 end
 
 if ~exist(file_path, 'file')
