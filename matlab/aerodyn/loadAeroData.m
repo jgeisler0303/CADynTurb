@@ -12,14 +12,18 @@ function data= loadAeroData(fst_file)
 fst_dir= fileparts(fst_file);
 fstDataOut = FAST2Matlab(fst_file);
 
+% paths resolve as in OpenFAST: modules relative to the main file, blade and airfoil files relative
+% to the AeroDyn file; absolute paths (e.g. in ofCase copies) are used as they are
 EDFile= strrep(GetFASTPar(fstDataOut, 'EDFile'), '"', '');
-edDataOut = FAST2Matlab(fullfile(fst_dir, EDFile));
+edDataOut = FAST2Matlab(GetFullFileName(EDFile, fst_dir));
 
 AeroFile= strrep(GetFASTPar(fstDataOut, 'AeroFile'), '"', '');
-adDataOut = FAST2Matlab(fullfile(fst_dir, AeroFile));
+ad_path= GetFullFileName(AeroFile, fst_dir);
+ad_dir= fileparts(ad_path);
+adDataOut = FAST2Matlab(ad_path);
 
 ADBldFile= strrep(GetFASTPar(adDataOut, 'ADBlFile(1)'), '"', '');
-adbldDataOut = FAST2Matlab(fullfile(fst_dir, ADBldFile));
+adbldDataOut = FAST2Matlab(GetFullFileName(ADBldFile, ad_dir));
 
 data= [];
 data.R= getFASTTableColumn(adbldDataOut.BldNode, 'BlSpn') + GetFASTPar(edDataOut, 'HubRad');
@@ -42,7 +46,7 @@ if strcmpi(strrep(data.IndToler, '"', ''), 'default')
 end
 
 for i= 1:length(adDataOut.FoilNm)
-    AirFoil= FAST2Matlab(fullfile(fst_dir, strrep(adDataOut.FoilNm{i}, '"', '')));
+    AirFoil= FAST2Matlab(GetFullFileName(strrep(adDataOut.FoilNm{i}, '"', ''), ad_dir));
     data.AirFoil(i).alpha= getFASTTableColumn(AirFoil.AFCoeff, 'Alpha')/180*pi;
     data.AirFoil(i).cl= getFASTTableColumn(AirFoil.AFCoeff, 'Cl');
     data.AirFoil(i).cd= getFASTTableColumn(AirFoil.AFCoeff, 'Cd');
