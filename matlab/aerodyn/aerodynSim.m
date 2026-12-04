@@ -1,99 +1,101 @@
-% aerodynSim Simulate a single time series with the AeroDyn driver
+% aerodynSim Simulate a single time series with the AeroDyn driver (v3.3)
 %
-% This functions calls the OpenFAST AeroDyn driver to simulate a single
-% time series for given sequences of wind speed, rotor speed and pitch
-% angle.
-% The function expects the environment variable "AD_DRIVER" to point to the
-% AeroDyn driver executable program.
-%
-% Author: Jens Geisler, Flensburg University of Applied Sciences
+% Calls the AeroDyn driver (env AD_DRIVER) in time-series mode (AnalysisType 2) for given
+% sequences of uniform wind speed, rotor speed and pitch angle.
 %
 % Inputs:
-%   t           vector of time values to be simulated (must be equally
-%               spaced).
-%   WndSpeed    vector of wind speed at times t in m/s
-%   RotSpd      vector of rotor speed at times t in rpm
-%   Pitch       vector of pitch angles at times t in degrees
-%   FST_file    name of the FAST main parameter file
-%   HubHt       (default: 100) hub height to use
-%   outputs     (default: leave AD_file unchanged)
-%               structure with fields "normal", "all" and "num_bld".
-%               "normal" must be a cell array of strings defining the
-%               desired normal AeroDyn outputs defined in 
-%               OutListParameters.xlsx.
-%               "all" must be a cell array of strings defining outputs for
-%               all blade stations as defined in ad_output_channel.pdf.
-%               "num_bld" must be an integer defining the number of blades
-%               for which to output all blade stations.
+%   t           time vector (s), equally spaced; its step is the driver's DT
+%   WndSpeed    wind speed at t (m/s), uniform (no shear)
+%   RotSpd      rotor speed at t (rpm)
+%   Pitch       collective pitch at t (deg)
+%   FST_file    OpenFAST main input file; AeroDyn and ElastoDyn files are taken from it and
+%               only read
+%   HubHt       hub height (m); default: TowerHt + Twr2Shft from ElastoDyn (with ideal: 100)
+%   outputs     optional struct .normal, .all, .num_bld: replaces the AeroDyn OutList
+%   opts        .set    struct, AeroDyn input key -> value (char), e.g. .WakeMod = '2'
+%               .ideal  true: the rotor of the quasi-steady coefficient tables
+%                       (aerodynAeroQSField): no tilt or precone, no tower influence; default false
+%               .work_dir  directory for all files of the run; default: a new temporary one,
+%                       deleted afterwards
 %
-% Outputs:
-%   d           timeseries collection object as returned by loadFAST containing the
-%               simulation result with one timeseries object for each
-%               desired output.
+% Output:
+%   d           tscollection (loadFAST) of the AeroDyn outputs
 %
-% See also: loadFAST, tscollection, timeseries
+% See also: aerodynAeroQSField, ofCase, loadFAST
 
-function d= aerodynSim(t, WndSpeed, RotSpd, Pitch, FST_file, HubHt, outputs)
-
+function d= aerodynSim(t, WndSpeed, RotSpd, Pitch, FST_file, HubHt, outputs, opts)
 if isempty(getenv('AD_DRIVER'))
     error('The environment variable AD_DRIVER must be set to the path of aerodyn_driver')
 end
-
-if ~exist('HubHt', 'var') || isempty(HubHt)
-    HubHt= 100;
+if nargin < 6, HubHt= []; end
+if nargin < 7, outputs= []; end
+if nargin < 8, opts= struct(); end
+if ~isfield(opts, 'set'), opts.set= struct(); end
+if ~isfield(opts, 'ideal'), opts.ideal= false; end
+if ~isfield(opts, 'work_dir') || isempty(opts.work_dir)
+    opts.work_dir= tempname;
+    c_dir= onCleanup(@()rmdir(opts.work_dir, 's'));
 end
+dt= t(2)-t(1);
+if any(abs(diff(t)-dt) > 1e-9*max(1, dt)), error('t must be equally spaced'), end
 
-FST= FAST2Matlab(FST_file);
-old_dir= cd(fileparts(FST_file));
-fst_dir= pwd;
-cd(old_dir)
-
-AD_file= fullfile(fst_dir, strrep(GetFASTPar(FST, 'AeroFile'), '"', ''));
-ED_file= fullfile(fst_dir, strrep(GetFASTPar(FST, 'EDFile'), '"', ''));
-
-if exist('outputs', 'var') && ~isempty(outputs)
-    ad_file= tempname(fileparts(AD_file));
-    writeADOutputs(AD_file, outputs, ad_file)
-    AD_file= ad_file;
-    c = onCleanup(@()delete(AD_file));
+set= opts.set;
+if opts.ideal
+    set.TwrPotent= '0'; set.TwrShadow= '0'; set.TwrAero= 'False';
 end
-
-driver= FAST2Matlab('ad_driver.inp');
+% ofCase copies the AeroDyn file with absolute paths into work_dir; the source stays untouched
+C= ofCase(FST_file, opts.work_dir, struct('set', struct('AD', set)));
+FST= FAST2Matlab(C.fst);
+AD_file= strrep(GetFASTPar(FST, 'AeroFile'), '"', '');
+ED_file= strrep(GetFASTPar(FST, 'EDFile'), '"', '');
+if ~isempty(outputs)
+    ad_out= fullfile(opts.work_dir, 'aerodynSim_AD.dat');
+    writeADOutputs(AD_file, outputs, ad_out)
+    AD_file= ad_out;
+end
 ED= FAST2Matlab(ED_file);
 
-driver= SetFASTPar(driver, 'AD_InputFile', ['"' AD_file '"']);
-
-driver= SetFASTPar(driver, 'NumBlades', GetFASTPar(ED, 'NumBl'));
-driver= SetFASTPar(driver, 'HubRad', GetFASTPar(ED, 'HubRad'));
-driver= SetFASTPar(driver, 'HubHt', HubHt);
-driver= SetFASTPar(driver, 'Overhang', GetFASTPar(ED, 'Overhang'));
-driver= SetFASTPar(driver, 'ShftTilt', GetFASTPar(ED, 'ShftTilt'));
-driver= SetFASTPar(driver, 'Precone', GetFASTPar(ED, 'PreCone(1)'));
-
-driver= SetFASTPar(driver, 'OutFileRoot', '"aerodynSim"');
-
-driver= SetFASTPar(driver, 'OutFmt', '"ES16.6"');
-
-driver.Cases.Table= {'@aerodynSim_timeseries.inp' [] [] [] [] [] []};
-driver.Cases.Comments= {''};
-
-driver= SetFASTPar(driver, 'NumCases', 1);
-
-tdir= tempdir;
-tfile= fullfile(tdir, 'aerodynSim.inp');
-Matlab2FAST(driver, 'ad_driver.inp', tfile, 2)
-
-fid= fopen(fullfile(tdir, 'aerodynSim_timeseries.inp'), 'w');
-fprintf(fid, 'Time   WndSpeed   ShearExp     RotSpd     Pitch          Yaw\n');
-fprintf(fid, '(s)   (m/s)       (-)          (rpm)      (deg)         (deg)\n');
-for i= 1:length(t)
-    fprintf(fid, '%g\t%g\t%g\t%g\t%g\t%g\n', t(i), WndSpeed(i), 0, RotSpd(i), Pitch(i), 0);
+driver= FAST2Matlab(fullfile(fileparts(mfilename('fullpath')), 'ad_driver.inp'));
+driver= SetFASTPar(driver, 'AnalysisType', 2);
+% v3.3 skips the case table header but not its rows when AnalysisType ~= 3
+driver= SetFASTPar(driver, 'NumCases', 0);
+driver.Cases.Table= zeros(0, size(driver.Cases.Table, 2));
+% the driver's last output is at TMax - DT
+driver= SetFASTPar(driver, 'TMax', t(end)-t(1)+dt);
+driver= SetFASTPar(driver, 'DT', dt);
+driver= SetFASTPar(driver, 'AeroFile', ['"' AD_file '"']);
+driver= SetFASTPar(driver, 'FldDens', GetFASTPar(FAST2Matlab(AD_file), 'AirDens'));
+driver= SetFASTPar(driver, 'NumBlades(1)', GetFASTPar(ED, 'NumBl'));
+driver= SetFASTPar(driver, 'HubRad(1)', GetFASTPar(ED, 'HubRad'));
+driver= SetFASTPar(driver, 'Overhang(1)', GetFASTPar(ED, 'Overhang'));
+driver= SetFASTPar(driver, 'Twr2Shft(1)', GetFASTPar(ED, 'Twr2Shft'));
+if opts.ideal
+    driver= SetFASTPar(driver, 'ShftTilt(1)', 0);
+    driver= SetFASTPar(driver, 'Precone(1)', 0);
+    if isempty(HubHt), HubHt= 100; end
+else
+    driver= SetFASTPar(driver, 'ShftTilt(1)', GetFASTPar(ED, 'ShftTilt'));
+    driver= SetFASTPar(driver, 'Precone(1)', GetFASTPar(ED, 'PreCone(1)'));
+    if isempty(HubHt), HubHt= GetFASTPar(ED, 'TowerHt') + GetFASTPar(ED, 'Twr2Shft'); end
 end
+driver= SetFASTPar(driver, 'HubHt(1)', HubHt);
+driver= SetFASTPar(driver, 'RefHt', HubHt);
+driver= SetFASTPar(driver, 'OutFmt', '"ES16.6"');
+driver= SetFASTPar(driver, 'TimeAnalysisFileName', '"aerodynSim_timeseries.inp"');
+
+ts_file= fullfile(opts.work_dir, 'aerodynSim_timeseries.inp');
+fid= fopen(ts_file, 'w');
+% v3.3 reads exactly one header line (v2 had two: names and units)
+fprintf(fid, 'Time_[s] WndSpeed_[m/s] ShearExp_[-] RotSpd_[rpm] Pitch_[deg] Yaw_[deg]\n');
+fprintf(fid, '%.6g\t%.10g\t0\t%.10g\t%.10g\t0\n', [t(:)-t(1) WndSpeed(:) RotSpd(:) Pitch(:)]');
 fclose(fid);
 
-[res, str]= system([getenv('AD_DRIVER') ' ' tfile]);
-if res
-    error(str)
-end
-
-d= loadFAST(fullfile(tdir, 'aerodynSim.out'));
+drv_file= fullfile(opts.work_dir, 'aerodynSim.dvr');
+Matlab2FAST(driver, fullfile(fileparts(mfilename('fullpath')), 'ad_driver.inp'), drv_file, 2)
+old= cd(opts.work_dir);
+c_cd= onCleanup(@()cd(old));
+[res, str]= system(['"' getenv('AD_DRIVER') '" aerodynSim.dvr']);
+if res, error('aerodyn_driver failed:\n%s', str), end
+outb= dir(fullfile(opts.work_dir, 'aerodynSim*.outb'));
+if numel(outb) ~= 1, error('expected one aerodynSim*.outb, found %d:\n%s', numel(outb), str), end
+evalc('d= loadFAST(fullfile(outb.folder, outb.name));');
