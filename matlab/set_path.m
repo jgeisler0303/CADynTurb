@@ -5,6 +5,8 @@ addpath(fullfile(CADynTurb_dir, 'matlab/sim_data'))
 addpath(fullfile(CADynTurb_dir, 'matlab/lin_model'))
 addpath(fullfile(CADynTurb_dir, 'matlab/acados'))
 addpath(fullfile(CADynTurb_dir, 'matlab/observer'))
+addpath(fullfile(CADynTurb_dir, 'matlab/aerodyn'))
+addpath(fullfile(CADynTurb_dir, 'matlab/dyninflow'))
 
 addpath(fullfile(CADynTurb_dir, '../matlab-toolbox/FAST2MATLAB'))
 addpath(fullfile(CADynTurb_dir, '../matlab-toolbox/MATLAB2FAST'))
@@ -18,7 +20,6 @@ end
 
 addpath(fullfile(CADynTurb_dir, '../FEMBeam'))
 addpath(fullfile(CADynTurb_dir, '../CADyn/gen'))
-addpath(fullfile(CADynTurb_dir, '../SimpleDynInflow/AeroDynUtils'))
 
 if ~isempty(getenv('ACADOS_INSTALL_DIR'))
     addpath(fullfile(getenv('ACADOS_INSTALL_DIR'), 'examples', 'acados_matlab_octave', 'getting_started'))
