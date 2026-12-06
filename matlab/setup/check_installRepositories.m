@@ -3,7 +3,6 @@ function check_installRepositories(CADynTurb_dir)
 requiredRepos = {
     'https://github.com/jgeisler0303/CADyn.git' 
     'https://github.com/jgeisler0303/FEMBeam.git'
-    'https://github.com/jgeisler0303/SimpleDynInflow.git'
     'https://github.com/OpenFAST/matlab-toolbox.git'
     'https://github.com/jgeisler0303/AMPoWS.git'
     };

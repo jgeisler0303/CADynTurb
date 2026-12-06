@@ -16,11 +16,14 @@ if isempty(AD_driver)
     end
     if tf_install
         fprintf('Downloading AeroDyn standalone driver ... ')
+        % the binaries stay hosted on the SimpleDynInflow release from before its code moved into CADynTurb
+        dl_dir = fullfile(CADynTurb_dir, 'downloads');
+        if ~exist(dl_dir, 'dir'), mkdir(dl_dir); end
         if ispc
-            AD_driver = fullfile(CADynTurb_dir, '..', 'SimpleDynInflow', 'AeroDyn_Driver_x64_Double.exe');
+            AD_driver = fullfile(dl_dir, 'AeroDyn_Driver_x64_Double.exe');
             websave(AD_driver, 'https://github.com/jgeisler0303/SimpleDynInflow/releases/download/AeroDyn_v3.3.0/AeroDyn_Driver_x64_Double.exe');
         else
-            AD_driver = fullfile(CADynTurb_dir, '..', 'SimpleDynInflow', 'aerodyn_driver');
+            AD_driver = fullfile(dl_dir, 'aerodyn_driver');
             websave(AD_driver, 'https://github.com/jgeisler0303/SimpleDynInflow/releases/download/AeroDyn_v3.3.0/aerodyn_driver');
             system(['chmod a+x ' AD_driver]);
         end               

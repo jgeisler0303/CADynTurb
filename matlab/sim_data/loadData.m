@@ -13,17 +13,20 @@ if ext==".fst"
     fst_dir= fileparts(file_path);
     fstConfig = FAST2Matlab(file_path);
     inflowConfig = GetFASTPar_Subfile(fstConfig, 'InflowFile', fst_dir);
+    % OpenFAST resolves the wind file relative to the InflowWind file, which need not sit next to
+    % the main file (e.g. ofCase copies only changed modules)
+    ifw_dir = fileparts(GetFullFileName(GetFASTPar(fstConfig, 'InflowFile'), fst_dir));
     WindType = GetFASTPar(inflowConfig, 'WindType');
     switch WindType
         case 2
             uniform_wind_file = GetFASTPar(inflowConfig, 'Filename_Uni');
-            uniform_wind_file = GetFullFileName(uniform_wind_file, fst_dir);
+            uniform_wind_file = GetFullFileName(uniform_wind_file, ifw_dir);
         case 3
             turb_wind_file = GetFASTPar(inflowConfig, 'FileName_BTS');
-            wind_dir = GetFullFileName(turb_wind_file, fst_dir);
+            wind_dir = GetFullFileName(turb_wind_file, ifw_dir);
         case 4
             turb_wind_file = GetFASTPar(inflowConfig, 'FileNameRoot');
-            wind_dir = [GetFullFileName(turb_wind_file, fst_dir) '.wnd'];
+            wind_dir = [GetFullFileName(turb_wind_file, ifw_dir) '.wnd'];
         otherwise
             error('Currently only WindType 2, 3 and 4 supported.')
     end
@@ -34,6 +37,10 @@ if ext==".fst"
     tilt = GetFASTPar(elastodynConfig, 'ShftTilt')/180*pi;
     x_rot = -OverHang * cos(tilt);
     file_path = strrep(file_path, '.fst', '.outb');
+    % OpenFAST with external control (COMPILE_SIMULINK, e.g. the library plant) names it .SFunc.outb
+    if ~exist(file_path, 'file') && exist(strrep(file_path, '.outb', '.SFunc.outb'), 'file')
+        file_path = strrep(file_path, '.outb', '.SFunc.outb');
+    end
 end
 
 if ~exist(file_path, 'file')

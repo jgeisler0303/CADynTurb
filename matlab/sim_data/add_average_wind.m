@@ -26,6 +26,9 @@ if exist(bts_path, 'file')
     d= addBTS(bts_path, d, R, x_rot);
 else
     if ~exist('wnd_path', 'var') || ~exist(wnd_path, 'file')
+        if ~exist('bts_file', 'var')
+            error('Wind file "%s" not found', bts_path)
+        end
         toks= regexp(bts_file, 'URef-(\d*)_RandSeed1-(\d*)_', 'tokens', 'once');
         if length(toks)~=2
             error ('Wind file name has no wind speed and randseed')
