@@ -5,6 +5,7 @@ addpath(fullfile(CADynTurb_dir, 'matlab/sim_data'))
 addpath(fullfile(CADynTurb_dir, 'matlab/lin_model'))
 addpath(fullfile(CADynTurb_dir, 'matlab/acados'))
 addpath(fullfile(CADynTurb_dir, 'matlab/observer'))
+addpath(fullfile(CADynTurb_dir, 'matlab/closedloop'))
 addpath(fullfile(CADynTurb_dir, 'matlab/aerodyn'))
 addpath(fullfile(CADynTurb_dir, 'matlab/dyninflow'))
 
