@@ -40,6 +40,19 @@ def= ocpLimit(ocpLimit(def, 'u', [-1 1]), 'u', [-0.2 0.2], 100);
 tr= run_ocp(def, 0);
 assert(tr.status == 0 && abs(max(tr.u) - 0.2) < 1e-4)   % also in the first step
 
+%% positions and scales of the limits
+[def, clean]= ocpTestIntegrator('pos');
+def.outputs.a= def.model.x + def.model.u; def.outputs.b= 3*def.model.x;
+def.scale.x= 2;
+def= ocpLimit(ocpLimit(def, 'a', [-inf 4]), 'z', [-1 0.8], 1);
+def= ocpLimit(ocpLimit(def, 'b', [-6 5], 1), 'z', [-1 0.6]);
+[~, sc]= ocpBuild(def);
+L= sc.limits;
+assert(isequal({L.name}, {'u', 'a', 'z', 'b', 'z'}) && isequal({L.type}, {'u', 'h', 'h', 'h', 'x'}) && isequal([L.soft], logical([0 0 1 1 0])))
+assert(isequal([L.index], [1 1 2 3 1]) && isequal({L.index_e}, {[], [], 1, 2, 1}) && isequal([L.scale], [1 4 2 6 2]))
+b= sc.bounds_s;
+assert(b.uh(1)*4 == 4 && b.uh(2)*2 == 0.8 && b.lh(3)*6 == -6 && b.ubx(1)*2 == 0.6)
+
 %% help function
 function tr= run_ocp(def, x0)
 [solver, sc]= ocpBuild(def);

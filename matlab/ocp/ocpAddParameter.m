@@ -14,4 +14,5 @@ m.p= [def.model.p; p];
 def.model= m;
 def.p_idx.(name)= numel(def.p_values) + (1:n);
 def.p_values= [def.p_values(:); value(:)];
+def.p_added{end+1}= name;
 end
