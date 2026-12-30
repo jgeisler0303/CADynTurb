@@ -34,6 +34,7 @@ static const SocketHandle kInvalidSocket = INVALID_SOCKET;
 #include <sys/wait.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <signal.h>
 #include <unistd.h>
 #include <errno.h>
@@ -414,18 +415,18 @@ static bool read_params(const std::vector<uint8_t>& buf, size_t& pos, DisconPara
 }
 
 static bool send_frame(SocketHandle sock, uint32_t type, const std::vector<uint8_t>& payload, std::string& err) {
-    std::vector<uint8_t> hdr;
-    hdr.reserve(8);
-    append_u32(hdr, type);
-    append_u32(hdr, static_cast<uint32_t>(payload.size()));
+    // header and payload in one send: two small writes per frame hit Nagle + delayed ACK (~40 ms per step)
+    std::vector<uint8_t> frame;
+    frame.reserve(8 + payload.size());
+    append_u32(frame, type);
+    append_u32(frame, static_cast<uint32_t>(payload.size()));
+    frame.insert(frame.end(), payload.begin(), payload.end());
+    return send_all(sock, &frame[0], frame.size(), err);
+}
 
-    if (!send_all(sock, &hdr[0], hdr.size(), err)) {
-        return false;
-    }
-    if (!payload.empty() && !send_all(sock, &payload[0], payload.size(), err)) {
-        return false;
-    }
-    return true;
+static void set_nodelay(SocketHandle sock) {
+    int one = 1;
+    setsockopt(sock, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&one), sizeof(one));
 }
 
 static bool recv_frame(SocketHandle sock, uint32_t& type, std::vector<uint8_t>& payload, std::string& err) {
@@ -727,6 +728,7 @@ static bool connect_with_retry(uint16_t port, int retries, int sleep_ms, SocketH
         addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 
         if (connect(s, reinterpret_cast<sockaddr*>(&addr), static_cast<socklen_t>(sizeof(addr))) == 0) {
+            set_nodelay(s);
             out_sock = s;
             return true;
         }
@@ -1319,6 +1321,7 @@ int main(int argc, char** argv) {
         fprintf(stderr, "accept failed: %s\n", get_last_os_error().c_str());
         return 7;
     }
+    set_nodelay(client);
     log_worker("accept() ok, client connected");
 
     DISCON_Interface* DISCON = NULL;
@@ -1367,10 +1370,11 @@ int main(int argc, char** argv) {
                 }
                 log_worker("DISCON interface created");
                 set_discon_params(*DISCON, req.params);
-                if (DISCON->init()) {
-                    resp.message = DISCON->getMessage();
-                }
-                log_worker("DISCON init done");
+                // no iStatus = 0 call here: as in OpenFAST's ServoDyn it happens with the first step's
+                // measurements (DISCON_Interface::run calls init lazily); a controller initialized on
+                // zero records starts from zero torque and pitch, because its first iStatus = 1 call
+                // at the same time skips the update (elapsed time 0)
+                log_worker("DISCON interface configured, init deferred to the first step");
 
                 resp.sim_status = DISCON->sim_status;
                 resp_type = msg_init_resp;
