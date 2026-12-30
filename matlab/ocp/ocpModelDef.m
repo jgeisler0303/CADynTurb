@@ -20,6 +20,7 @@ for f= {'x', 'xdot', 'u', 'p', 'f_impl_expr'}, m.(f{1})= g.model.(f{1}); end
 m.name= name;
 def= struct('name', name, 'code_dir', code_dir, 'model', m, 'x_names', {g.x_names}, 'u_names', {g.u_names}, ...
     'p_idx', g.p_idx, 'p_values', g.p_values(:), 'param', g.param);
+def.p_added= {};
 def.cost= struct('l', 0, 'l_e', 0, 'terms', {{}}, 'P_scale', settings.get('P_scale'));
 def.limits= struct('name', {}, 'lb', {}, 'ub', {}, 'w', {});
 

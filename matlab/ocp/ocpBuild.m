@@ -7,6 +7,7 @@ function [solver, scaled_ocp]= ocpBuild(def)
 % def.name, def.code_dir      name of the solver, folder for the generated code
 % def.model                   AcadosModel in physical units: x, u, xdot, p, f_impl_expr
 % def.x_names, def.u_names, def.p_idx, def.p_values   names of states and inputs, positions and defaults of the parameters
+% def.p_added                 names of the parameters added to those of the model (ocpAddParameter)
 % def.cost.l, .l_e, .terms    stage cost per second, cost at the end of the horizon, names of the terms (ocpAddCost)
 % def.limits                  see ocpLimit
 % def.outputs                 calculated quantities, for limits, KPIs and plots
@@ -16,6 +17,9 @@ function [solver, scaled_ocp]= ocpBuild(def)
 %
 % scaled_ocp                  the scaled problem as solved: names, scales (Sx, Su), expressions, limits and functions, for
 %                             ocpSolve, ocpSteadyOptimum and ocpStoredEnergyValue
+% scaled_ocp.limits           where each limit is in the acados solver: .name, .lb, .ub (physical units), .soft, .type ('x', 'u' or
+%                             'h'), .index (from 1, in lbx/ubx, lbu/ubu or lh/uh), .index_e (the same at the end of the
+%                             horizon, [] if the limit does not hold there), .scale (physical value = scale*solver value)
 
 import casadi.*
 
@@ -230,6 +234,7 @@ scaled_ocp.t= [0 cumsum(ts)];
 scaled_ocp.N= numel(ts);
 scaled_ocp.p_idx= def.p_idx;
 scaled_ocp.p_values= def.p_values(:);
+scaled_ocp.p_added= def.p_added;
 scaled_ocp.sym= struct('xs', xs, 'us', us, 'xds', xds, 'p', m.p);
 scaled_ocp.expr= struct('f', f_s, 'l', l_s, 'l_e', l_e_s, 'h', h_s, 'h_e', h_e_s);
 scaled_ocp.h_names= h_names;
@@ -240,6 +245,7 @@ if isfield(def, 'aug')
 end
 scaled_ocp.bounds_s= struct('idxbx', idxbx, 'lbx', lbx, 'ubx', ubx, ...
     'idxbu', idxbu, 'lbu', lbu, 'ubu', ubu, 'lh', lh, 'uh', uh);
+scaled_ocp.limits= limit_positions(def, idxbx, idxbu);
 scaled_ocp.fun.f= Function('f', {xds, xs, us, m.p}, {f_s});
 scaled_ocp.fun.l= Function('l', {xs, us, m.p}, {l_s});
 scaled_ocp.fun.l_e= Function('l_e', {xs, m.p}, {l_e_s});
@@ -304,6 +310,25 @@ end
 function lim= scaled_inf(lim, sc)
 % infinite sides must be at least 1e10 after the division by the scale
 lim(abs(lim) >= 1e10)= sign(lim(abs(lim) >= 1e10))*1e10*max(sc, 1);
+end
+
+
+function L= limit_positions(def, idxbx, idxbu)
+L= struct('name', {}, 'lb', {}, 'ub', {}, 'soft', {}, 'type', {}, 'index', {}, 'index_e', {}, 'scale', {});
+for li= def.limits
+    ih= find(strcmp({def.h.name}, li.name) | strcmp({def.h.name}, [li.name '_soft']));
+    ih= ih(arrayfun(@(h) isempty(h.soft) == isempty(li.w), def.h(ih)));
+    ix= find(strcmp(def.x_names, li.name)); iu= find(strcmp(def.u_names, li.name));
+    if ~isempty(ih)
+        type= 'h'; i= ih; i_e= []; if def.h(ih).terminal, i_e= nnz([def.h(1:ih).terminal]); end
+        sc= def.h(ih).scale;
+    elseif ~isempty(ix)
+        type= 'x'; i= find(idxbx == ix); i_e= i; sc= def.scale.x(ix);
+    else
+        type= 'u'; i= find(idxbu == iu); i_e= []; sc= def.scale.u(iu);
+    end
+    L(end+1)= struct('name', li.name, 'lb', li.lb, 'ub', li.ub, 'soft', ~isempty(li.w), 'type', type, 'index', i, 'index_e', i_e, 'scale', sc); %#ok<AGROW>
+end
 end
 
 
