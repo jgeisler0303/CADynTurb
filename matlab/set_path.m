@@ -8,6 +8,7 @@ addpath(fullfile(CADynTurb_dir, 'matlab/observer'))
 addpath(fullfile(CADynTurb_dir, 'matlab/closedloop'))
 addpath(fullfile(CADynTurb_dir, 'matlab/aerodyn'))
 addpath(fullfile(CADynTurb_dir, 'matlab/dyninflow'))
+addpath(fullfile(CADynTurb_dir, 'matlab/postprocessing'))
 
 addpath(fullfile(CADynTurb_dir, '../matlab-toolbox/FAST2MATLAB'))
 addpath(fullfile(CADynTurb_dir, '../matlab-toolbox/MATLAB2FAST'))
