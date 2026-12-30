@@ -1,6 +1,6 @@
 // Standalone tests of a DISCON_ENMPC DLL, one process per invocation (the DLL is never loaded into MATLAB).
 //   test_enmpc_dll replay <dll> <cfg> <in.csv> <out.csv> [n]
-//       open-loop replay through the double-precision API: in.csv rows t,gen_speed,tow_acc,theta_meas,Tgen_meas
+//       open-loop replay through the double-precision API: in.csv rows t,gen_speed,tow_acc,pitch_meas,Tgen_meas,wind_meas
 //       (header line skipped); out.csv rows t,Tgen,theta,status,iter,fallback,maxiter
 //   test_enmpc_dll reload <dll> <cfg> <in.csv> [n]
 //       second-use reproducer: runs the DISCON entry (iStatus 0, 1..., -1, float32 swap) over n samples
@@ -19,7 +19,7 @@
 
 typedef void (*discon_t)(avrSwap_t*, int32_t*, char*, char*, char*);
 typedef void *(*create_t)(const char*, char*, int);
-typedef int (*step_t)(void*, double, double, double, double, double, double*, double*, char*, int);
+typedef int (*step_t)(void*, double, double, double, double, double, double, double*, double*, char*, int);
 typedef void (*destroy_t)(void*);
 
 static std::vector<std::vector<double>> read_csv(const std::string &f, size_t n_max) {
@@ -33,7 +33,7 @@ static std::vector<std::vector<double>> read_csv(const std::string &f, size_t n_
         std::stringstream ss(line);
         std::string tok;
         while(std::getline(ss, tok, ',')) r.push_back(strtod(tok.c_str(), nullptr));
-        if(r.size()<5) { fprintf(stderr, "short row in %s\n", f.c_str()); exit(2); }
+        if(r.size()<6) { fprintf(stderr, "short row in %s\n", f.c_str()); exit(2); }
         rows.push_back(r);
     }
     return rows;
@@ -59,7 +59,7 @@ static int replay(int argc, char **argv) {
     fprintf(fo, "t,Tgen,theta,status,iter,fallback,maxiter\n");
     for(auto &r : rows) {
         double out[2], info[4];
-        if(step(c, r[0], r[1], r[2], r[3], r[4], out, info, msg, sizeof(msg))) {
+        if(step(c, r[0], r[1], r[2], r[3], r[4], r[5], out, info, msg, sizeof(msg))) {
             fprintf(stderr, "enmpc_step at t = %g: %s\n", r[0], msg);
             fclose(fo); destroy(c); return 1;
         }
@@ -83,7 +83,7 @@ static bool run_discon(discon_t discon, const char *cfg, const std::vector<std::
     out.clear();
     for(size_t i= 0; i<rows.size(); ++i) {
         const auto &r= rows[i];
-        sw.current_time= r[0]; sw.gen_speed_meas= r[1]; sw.f_a_acc= r[2]; sw.blade1_pitch= r[3]; sw.gen_torque_meas= r[4];
+        sw.current_time= r[0]; sw.gen_speed_meas= r[1]; sw.f_a_acc= r[2]; sw.blade1_pitch= r[3]; sw.gen_torque_meas= r[4]; sw.wind_speed_hub= r[5];
         sw.comm_interval= 0.01;
         if(i==0) {
             sw.sim_status= 0;

@@ -2,8 +2,9 @@
 // tests; the MPC part works like mpcController.m. One instance per simulation; no globals.
 //
 // Compile-time binding (defines): OCP_NAME (acados solver name, e.g. T1_mpc), OCP_HEADER (its
-// acados_solver_<name>.h), EKF_HEADER (the generated <model>_ekf.hpp of the estimator model). The
-// inflow-observer functions enmpc_obs_targets and enmpc_inf_x0 are casadi-generated C.
+// acados_solver_<name>.h), EKF_HEADER (the generated <model>_ekf.hpp of the estimator model),
+// optionally ENMPC_INFLOW_OBSERVER for models with inflow states: then the casadi-generated C functions
+// enmpc_obs_targets and enmpc_inf_x0 are linked in.
 // Everything else comes from the config file (collectENMPCParams).
 //
 // Timing: call k at t_k = k*dt gets the measurements at t_k and returns the actuator
@@ -24,7 +25,6 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-#include <unistd.h>
 
 #include "acados_c/ocp_nlp_interface.h"
 #include "acados_c/external_function_interface.h"
@@ -43,10 +43,12 @@
 #define OCP_FN(suffix) ENMPC_CAT(OCP_NAME, suffix)
 typedef ENMPC_CAT(OCP_NAME, _solver_capsule) ocp_capsule_t;
 
+#ifdef ENMPC_INFLOW_OBSERVER
 extern "C" {
 int enmpc_obs_targets(const double **arg, double **res, long long *iw, double *w, int mem);
 int enmpc_inf_x0(const double **arg, double **res, long long *iw, double *w, int mem);
 }
+#endif
 
 namespace enmpc {
 
@@ -131,6 +133,7 @@ struct LamETables {
         double b= std::min(std::max(vb, vbar.front()), vbar.back());
         int i= 0;
         for(int k= 0; k<(int)vbar.size(); ++k) if(vbar[k]<=b) i= k;
+        if(vbar.size()==1) { double l= one(0, om, vq); return clamp ? std::min(std::max(l, 0.0), 1.0) : l; }
         if(i==(int)vbar.size() - 1) i--;
         double w= (b - vbar[i])/(vbar[i+1] - vbar[i]);
         double l= (1 - w)*one(i, om, vq) + w*one(i+1, om, vq);
@@ -156,7 +159,7 @@ public:
     struct Sample { double t, Tgen, theta, gen_speed, tow_acc; };
     std::vector<Sample> buf;
     double v= NAN;
-    std::vector<double> ht, hc, hw;   // wind history: time, cumulative integral, value
+    std::vector<double> ht, hc;   // wind history: time, cumulative integral
     double hv= NAN;
     int qx[Ekf::nbrdof], dqx[Ekf::nbrdof];
 
@@ -176,7 +179,9 @@ public:
     void init(double v0, double om, const double *vi0) {
         q.assign(nq, 0.0); dq.assign(nq, 0.0);
         q[EKF_SYSTEM::states_idx.vwind]= v0;
-        q[EKF_SYSTEM::states_idx.vi_a]= vi0[0]; q[EKF_SYSTEM::states_idx.vi_b]= vi0[1];
+        const int ia= idx_vi_a(EKF_SYSTEM::states_idx, 0), ib= idx_vi_b(EKF_SYSTEM::states_idx, 0);
+        if(ia>=0) q[ia]= vi0[0];
+        if(ib>=0) q[ib]= vi0[1];
         dq[EKF_SYSTEM::states_idx.phi_rot]= om;
         v= v0;
     }
@@ -234,18 +239,10 @@ public:
         auto c= [&](double tq) { return interp_lin(ht, hc.data(), std::min(tq, ht[n-1])); };
         return (c(t) - c(t0))/(std::min(t, ht[n-1]) - t0);
     }
-    // estimated wind at an earlier time (linear in the history; held before its start)
-    double v_at(double t) const {
-        size_t n= ht.size();
-        if(n==0) return v;
-        if(t<=ht[0]) return hw[0];
-        return interp_lin(ht, hw.data(), std::min(t, ht[n-1]));
-    }
 private:
     void record(double t) {
         size_t n= ht.size();
         ht.push_back(t);
-        hw.push_back(v);
         hc.push_back(n>0 ? hc[n-1] + (t - ht[n-1])*(v + hv)/2 : 0.0);
         hv= v;
     }
@@ -257,6 +254,7 @@ public:
     double vi[2]= {0, 0};
     void update(double t, double v, double om, double theta, double tow_d) {
         if(started) for(int i= 0; i<2; ++i) vi[i]= tv[i] + std::exp(-k[i]*(t - t_last))*(vi[i] - tv[i]);
+#ifdef ENMPC_INFLOW_OBSERVER
         double in[4]= {v, om, theta, tow_d}, out[4];
         const double *arg[4]= {in, in+1, in+2, in+3};
         double *res[2]= {out, out+2};
@@ -265,6 +263,9 @@ public:
         tv[0]= out[0]; tv[1]= out[1]; k[0]= out[2]; k[1]= out[3];
         if(!started) { vi[0]= tv[0]; vi[1]= tv[1]; }
         t_last= t; started= true;
+#else
+        (void)t; (void)v; (void)om; (void)theta; (void)tow_d;
+#endif
     }
 private:
     bool started= false;
@@ -276,15 +277,6 @@ struct StepLog {
     int status= 0, iter= 0, fallback= 0, maxiter= 0;
     std::vector<double> x0, cmd, vnode;
 };
-
-inline long rss_kb() {
-    long pages= 0, res= 0;
-    if(FILE *f= std::fopen("/proc/self/statm", "r")) {
-        if(std::fscanf(f, "%ld %ld", &pages, &res)!=2) res= -1;
-        std::fclose(f);
-    }
-    return res*(sysconf(_SC_PAGESIZE)/1024);
-}
 
 class Controller {
 public:
@@ -298,42 +290,43 @@ public:
         if(std::fabs(n_sub*dt - dt_mpc) > 1e-9*dt_mpc) throw std::runtime_error("enmpc: dt_mpc is not a multiple of dt");
         GB= C.scalar("GBRatio_ctrl");
         pitch_meas= (int)C.scalar("pitch_meas", 0);
-        out_lead= (int)C.scalar("out_lead", 1);
+        out_lead= (int)C.scalar("out_lead", 0);
         if(out_lead!=0 && out_lead!=1) throw std::runtime_error("enmpc: out_lead must be 0 or 1");
-        // robustness probes, both unknown to the MPC: the host gets each output cmd_delay (s) later;
-        // the MPC's wind estimate (nodes, lambda_E lookup, observer; not the trailing mean) is wind_delay (s) old
+        // to test the robustness: the host gets each output cmd_delay (s) later, which the MPC does not know
         n_cmd_delay= (int)std::lround(C.scalar("cmd_delay", 0)/dt);
-        wind_delay= C.scalar("wind_delay", 0);
-        if(n_cmd_delay<0 || wind_delay<0) throw std::runtime_error("enmpc: cmd_delay and wind_delay must be >= 0");
+        if(n_cmd_delay<0) throw std::runtime_error("enmpc: cmd_delay must be >= 0");
         if(C.has("act0")) { std::vector<double> a= C.vec("act0", 2); act0_cfg= true; a0[0]= a[0]; a0[1]= a[1]; }
         setup_ekf();
         setup_mpc();
         notch_on= C.scalar("notch_on", 0)!=0;
         notch.zeta_p= C.scalar("notch_zeta_p", 0.25); notch.zeta_z= C.scalar("notch_zeta_z", 0.025);
-        lt.vbar= C.vec("lamE_vbar"); lt.omega= C.vec("lamE_omega");
+        // value of stored energy: a table, or the number lambda_E; not needed if it is compiled into the MPC's cost
+        has_table= C.has("lamE_v_mean");
+        if(i_lam>=0 && !has_table) lambda_E= C.scalar("lambda_E");
+        if(has_table) { lt.vbar= C.vec("lamE_v_mean"); lt.omega= C.vec("lamE_omega"); }
         for(size_t i= 0; i<lt.vbar.size(); ++i) {
             std::string s= std::to_string(i + 1);
             lt.v.push_back(C.vec("lamE_v_" + s));
             lt.lam.push_back(C.mat_colmajor("lamE_tab_" + s, (int)lt.omega.size(), (int)lt.v.back().size()));
         }
-        lt.clamp= C.scalar("lamE_clamp")!=0;
-        lam_min= C.scalar("lamE_min");
-        T_avg= C.scalar("lamE_T_avg");
-        w2_on= C.scalar("w2_on", 0)!=0;
-        if(w2_on) tau_w= C.scalar("w2_tau");
+        lt.clamp= C.scalar("lamE_clamp", 1)!=0;
+        lam_min= C.scalar("lamE_min", 0);
+        T_avg= C.scalar("T_mean", 300);
+        w2_on= C.has("wind_decay_time");   // prediction: the wind returns to its mean; otherwise constant wind
+        if(w2_on) tau_w= C.scalar("wind_decay_time");
+        if(w2_on && !(tau_w>0)) throw std::runtime_error("enmpc: wind_decay_time must be > 0");
         std::string lf= C.str("log_file", "");
         if(!lf.empty()) {
             log_calls.open(lf + ".calls.csv"); log_mpc.open(lf + ".mpc.csv");
-            std::ofstream(lf + ".pid") << getpid() << '\n';   // the host process, to show a fresh one per case
             log_calls << std::setprecision(17); log_mpc << std::setprecision(17);
-            log_calls << "k,t,Tgen_out,theta_out,gen_speed,tow_acc,theta_meas,Tgen_meas,wall_us,Tgen_undel,theta_undel\n";
-            log_mpc << "t,status,iter,fallback,maxiter,time_tot,wall,v,om,vbar,lamE";
+            log_calls << "k,t,Tgen_out,pitch_out,gen_speed,tow_acc,pitch_meas,Tgen_meas,wind_meas,wall_us,Tgen_undelayed,pitch_undelayed\n";
+            log_mpc << "t,status,iterations,fallback,max_iter_reached,time,wall_time,vwind,rot_speed,vwind_mean,lambda_E";
             for(int i= 0; i<nx; ++i) log_mpc << ",x0_" << i;
             for(int i= 0; i<4; ++i) log_mpc << ",cmd_" << i;
             log_mpc << ",v_end";
             for(int i= 0; i<ekf.nq; ++i) log_mpc << ",ekf_q_" << i;
             for(int i= 0; i<ekf.nq; ++i) log_mpc << ",ekf_dq_" << i;
-            log_mpc << ",vi_a,vi_b,rss_kb\n";
+            log_mpc << '\n';
         }
     }
     ~Controller() {
@@ -344,7 +337,7 @@ public:
     // it from t + dt) or for t (out_lead 0: the host applies it from t, as OpenFAST's
     // ServoDyn). Either way the EKF's sample at t uses the position acting at t. Repeated calls at the same
     // sample return the cached output.
-    void step(double t, double gen_speed, double tow_acc, double theta_meas, double Tgen_meas, double out[2]) {
+    void step(double t, double gen_speed, double tow_acc, double theta_meas, double Tgen_meas, double wind_meas, double out[2]) {
         auto w0= std::chrono::steady_clock::now();
         long k= std::lround(t/dt);
         if(started && k==k_last) { out[0]= y_out[0]; out[1]= y_out[1]; return; }
@@ -358,12 +351,15 @@ public:
         double tk= started ? t_mpc + j*dt : 0.0;
         double th_in= pitch_meas ? theta_meas : a[1];
         if(!started) {
-            double om= gen_speed/GB, v0= C.scalar("ekf_v0");
-            double in[3]= {v0, om*Rrot/v0, th_in*180/M_PI}, vi0[2];
+            double om= gen_speed/GB, v0= C.has("ekf_v0") ? C.scalar("ekf_v0") : wind_meas, vi0[2]= {0, 0};
+            if(!(v0>0)) throw std::runtime_error("enmpc: no start value for the wind (ekf_v0 or a measurement > 0)");
+#ifdef ENMPC_INFLOW_OBSERVER
+            double in[3]= {v0, om*Rrot/v0, th_in*180/M_PI};
             const double *arg[3]= {in, in+1, in+2};
             double *res[1]= {vi0};
             long long iw[64]; double w[4096];
             if(enmpc_inf_x0(arg, res, iw, w, 0)) throw std::runtime_error("enmpc: inf_x0 evaluation failed");
+#endif
             ekf.init(v0, om, vi0);
         }
         // the position acting at t: with a command delay the one computed n_cmd_delay calls earlier
@@ -405,7 +401,7 @@ public:
         y_out[0]= out[0]= y[0]; y_out[1]= out[1]= y[1];
         if(log_calls.is_open()) {
             double us= std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - w0).count();
-            log_calls << k << ',' << tk << ',' << y[0] << ',' << y[1] << ',' << gen_speed << ',' << tow_acc << ',' << theta_meas << ',' << Tgen_meas << ',' << us << ',' << yd_in[0] << ',' << yd_in[1] << '\n';
+            log_calls << k << ',' << tk << ',' << y[0] << ',' << y[1] << ',' << gen_speed << ',' << tow_acc << ',' << theta_meas << ',' << Tgen_meas << ',' << wind_meas << ',' << us << ',' << yd_in[0] << ',' << yd_in[1] << '\n';
         }
     }
 
@@ -419,7 +415,6 @@ private:
     int n_sub;
     int pitch_meas, out_lead;
     int n_cmd_delay= 0;
-    double wind_delay= 0;
     std::deque<std::array<double, 2>> hist_act, hist_y;
     bool act0_cfg= false;
     double a0[2];
@@ -441,8 +436,9 @@ private:
     ocp_nlp_config *cfg_; ocp_nlp_dims *dims_; ocp_nlp_in *in_; ocp_nlp_out *out_; ocp_nlp_solver *solver_; void *opts_;
     int N, nx, nu, np, max_iter;
     std::vector<double> Sx, Su, p_base, tnode, lbx_e, ubx_e;
-    int i_vwind, i_lam, i_b= -1;
-    double dmg_b= 1;
+    int i_vwind, i_lam= -1;   // positions in the parameter vector; i_lam -1: no parameter lambda_E
+    bool has_table= false;
+    double lambda_E= 0;
     const int i_flp= idx_bld_flp(EKF_SYSTEM::states_idx, 0), i_edg= idx_bld_edg(EKF_SYSTEM::states_idx, 0);   // -1: not in the EKF
     StateMap map;   // the MPC's states by name (a subset of the EKF's, actuators, observer)
     std::vector<double> prev_x, prev_u;   // last accepted solution, physical, column-major
@@ -483,14 +479,26 @@ private:
         nu= ocp_nlp_dims_get_from_attr(cfg_, dims_, out_, 0, "u");
         Sx= C.vec("mpc_Sx", nx); Su= C.vec("mpc_Su", nu);
         tnode= C.vec("mpc_t", N + 1);
-        p_base= C.vec("mpc_p_base");
+        // parameter vector: mpc_p, in which the entries with a name of their own (mpc_p_names, e.g. cost weights) replace
+        // the values at the positions mpc_p_index
+        p_base= C.vec("mpc_p");
+        np= (int)p_base.size();
+        std::istringstream pn(C.str("mpc_p_names", ""));
+        std::string nm;
+        std::vector<double> pi_;
+        if(C.has("mpc_p_names")) pi_= C.vec("mpc_p_index");
+        size_t n_named= 0;
+        for(; pn >> nm; ++n_named) {
+            if(n_named>=pi_.size() || pi_[n_named]<1 || pi_[n_named]>np) throw std::runtime_error("enmpc: mpc_p_index does not fit to mpc_p_names");
+            p_base[(int)pi_[n_named] - 1]= C.scalar(nm);
+        }
+        if(n_named!=pi_.size()) throw std::runtime_error("enmpc: mpc_p_index does not fit to mpc_p_names");
         i_vwind= (int)C.scalar("mpc_i_vwind") - 1;
-        i_lam= (int)p_base.size();
-        np= i_lam + 1;
-        if(C.has("dmg_b")) { dmg_b= C.scalar("dmg_b"); i_b= np; np++; }
+        i_lam= (int)C.scalar("mpc_i_lambda_E", 0) - 1;
+        if(i_vwind<0 || i_vwind>=np || i_lam>=np) throw std::runtime_error("enmpc: mpc_i_vwind or mpc_i_lambda_E outside of mpc_p");
         max_iter= (int)C.scalar("nlp_max_iter");
         ocp_nlp_solver_opts_set(cfg_, opts_, "max_iter", &max_iter);
-        if((int)C.scalar("mpc_N")!=N || (int)C.scalar("mpc_nx")!=nx || (int)C.scalar("mpc_np")!=np)
+        if((int)C.scalar("mpc_N")!=N || (int)C.scalar("mpc_nx")!=nx || ocp_nlp_dims_get_from_attr(cfg_, dims_, out_, 0, "p")!=np)
             throw std::runtime_error("enmpc: config MPC dimensions differ from the generated solver");
         int nbx= ocp_nlp_dims_get_from_attr(cfg_, dims_, out_, N, "lbx");
         lbx_e.resize(nbx); ubx_e.resize(nbx);
@@ -498,6 +506,12 @@ private:
         ocp_nlp_constraints_model_get(cfg_, dims_, in_, N, "ubx", ubx_e.data());
         map= StateMap(C.str("mpc_x_names", ""), nx);
         check_blade_states(map, i_flp, i_edg);
+#ifdef ENMPC_INFLOW_OBSERVER
+        const bool has_obs= true;
+#else
+        const bool has_obs= false;
+#endif
+        check_inflow_states(map, idx_vi_a(EKF_SYSTEM::states_idx, 0), has_obs);
     }
 
     void mpc_step(double t0, double th_in) {
@@ -508,7 +522,7 @@ private:
         typedef EKF_SYSTEM S;
         double m[7]= {ekf.dq[S::states_idx.phi_rot], ekf.q[S::states_idx.tow_fa], ekf.dq[S::states_idx.tow_fa],
             i_flp<0 ? 0.0 : ekf.q[i_flp], i_flp<0 ? 0.0 : ekf.dq[i_flp], i_edg<0 ? 0.0 : ekf.q[i_edg], i_edg<0 ? 0.0 : ekf.dq[i_edg]};
-        double v= wind_delay>0 ? ekf.v_at(t0 - wind_delay) : ekf.q[S::states_idx.vwind];
+        double v= ekf.q[S::states_idx.vwind];
         double om= m[0];
         if(notch_on) {
             std::vector<double> u(m, m + 7);
@@ -524,8 +538,8 @@ private:
         src[S_VI_A]= obs.vi[0]; src[S_VI_B]= obs.vi[1];
         std::vector<double> x0= map.select(src);
         double vbar= ekf.mean_over(t0, T_avg);
-        double lam= std::max(lt.lookup(om, v, vbar), lam_min);
-        // parameters per node: [p_base with vwind = v_k; lamE; b]
+        double lam= has_table ? std::max(lt.lookup(om, v, vbar), lam_min) : lambda_E;
+        // parameters per node: p_base with the predicted wind and lambda_E
         std::vector<double> P(np*(N + 1));
         std::vector<double> vnode(N + 1);
         for(int k= 0; k<=N; ++k) {
@@ -534,8 +548,7 @@ private:
             double *p= &P[k*np];
             for(int i= 0; i<(int)p_base.size(); ++i) p[i]= p_base[i];
             p[i_vwind]= vk;
-            p[i_lam]= lam;
-            if(i_b>=0) p[i_b]= dmg_b;
+            if(i_lam>=0) p[i_lam]= lam;
         }
         // ocpSolve
         OCP_FN(_acados_reset)(capsule, 1, 0, 0, 0);
@@ -595,7 +608,7 @@ private:
             log_mpc << ',' << vnode[N];
             for(int i= 0; i<ekf.nq; ++i) log_mpc << ',' << ekf.q[i];
             for(int i= 0; i<ekf.nq; ++i) log_mpc << ',' << ekf.dq[i];
-            log_mpc << ',' << obs.vi[0] << ',' << obs.vi[1] << ',' << rss_kb() << '\n';
+            log_mpc << '\n';
         }
     }
 };

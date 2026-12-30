@@ -24,9 +24,9 @@ int main() {
         return x==want && x[m.i_Tgen]==src[S_TGEN] && x[m.i_theta]==src[S_THETA] && x[m.i_dTgen]==src[S_DTGEN] && x[m.i_dtheta]==src[S_DTHETA];
     };
     check(is("tow_fa bld_flp bld_edg Tgen theta vi_a vi_b tow_fa_d bld_flp_d bld_edg_d phi_rot_d dTgen dtheta",
-        {10, 12, 14, 17, 18, 21, 22, 11, 13, 15, 16, 19, 20}), "T1B2cI");
-    check(is("tow_fa Tgen theta vi_a vi_b tow_fa_d phi_rot_d dTgen dtheta", {10, 17, 18, 21, 22, 11, 16, 19, 20}), "T1i");
-    check(is("tow_fa Tgen theta tow_fa_d phi_rot_d dTgen dtheta", {10, 17, 18, 11, 16, 19, 20}), "T1");
+        {10, 12, 14, 17, 18, 21, 22, 11, 13, 15, 16, 19, 20}), "tower, blades, inflow");
+    check(is("tow_fa Tgen theta vi_a vi_b tow_fa_d phi_rot_d dTgen dtheta", {10, 17, 18, 21, 22, 11, 16, 19, 20}), "tower, inflow");
+    check(is("tow_fa Tgen theta tow_fa_d phi_rot_d dTgen dtheta", {10, 17, 18, 11, 16, 19, 20}), "tower");
     check(is("dtheta phi_rot_d dTgen theta Tgen", {20, 16, 19, 18, 17}), "permuted, rotor only");
     check(rejects("tow_fa Tgen theta phi_rot_d dTgen dtheta gen", 7, "no measurement for MPC state gen"), "unknown name");
     check(rejects("tow_fa tow_fa Tgen theta phi_rot_d dTgen dtheta", 7, "appears twice"), "duplicate name");
@@ -38,6 +38,9 @@ int main() {
     StateMap mf("bld_flp Tgen theta phi_rot_d dTgen dtheta", 6), mr("tow_fa Tgen theta phi_rot_d dTgen dtheta", 6);
     auto throws= [](const StateMap &m, int a, int b) { try { check_blade_states(m, a, b); } catch(const std::exception &) { return true; } return false; };
     check(throws(mf, -1, -1) && !throws(mf, 1, -1) && !throws(mr, -1, -1), "MPC blade state without EKF state");
+    StateMap mi("tow_fa Tgen theta vi_a vi_b phi_rot_d dTgen dtheta", 8);
+    auto thr_i= [](const StateMap &m, int i, bool obs) { try { check_inflow_states(m, i, obs); } catch(const std::exception &) { return true; } return false; };
+    check(thr_i(mi, -1, false) && thr_i(mr, 3, false) && !thr_i(mi, 3, true) && !thr_i(mr, -1, false), "inflow states without observer");
     if(!n_bad) std::printf("ok\n");
     return n_bad ? 1 : 0;
 }

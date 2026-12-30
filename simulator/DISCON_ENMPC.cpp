@@ -3,7 +3,8 @@
 // created at iStatus = 0 and destroyed at iStatus = -1, so a second simulation in the same process starts
 // from scratch.
 // Inputs used: time (avrSWAP 2), generator speed (20), tower-top fore-aft acceleration (53), and, by
-// config (pitch_meas, act0), blade-1 pitch (4) and generator torque (23). Outputs: generator torque (47)
+// config, blade-1 pitch (4, pitch_meas), and as start values without act0 and ekf_v0 pitch, generator torque (23) and
+// hub-height wind speed (27). Outputs: generator torque (47)
 // and collective pitch (45, also 42-44), positions for the next step.
 // Besides DISCON, the double-precision API enmpc_create/enmpc_step/enmpc_destroy drives the same
 // controller without the float32 swap array (component tests).
@@ -44,7 +45,7 @@ extern "C" DLL_EXPORT void DISCON(avrSwap_t *sw, int32_t *aviFail, char *accInfi
         }
         if(!g_ctrl) throw std::runtime_error("enmpc: DISCON called before initialization");
         double out[2];
-        g_ctrl->step(sw->current_time, sw->gen_speed_meas, sw->f_a_acc, sw->blade1_pitch, sw->gen_torque_meas, out);
+        g_ctrl->step(sw->current_time, sw->gen_speed_meas, sw->f_a_acc, sw->blade1_pitch, sw->gen_torque_meas, sw->wind_speed_hub, out);
         sw->gen_torque_dem= (float)out[0];
         sw->pitch_coll_dem= (float)out[1];
         sw->blade1_dem= sw->blade2_dem= sw->blade3_dem= (float)out[1];
@@ -70,11 +71,11 @@ extern "C" DLL_EXPORT void *enmpc_create(const char *cfg, char *msg, int n_msg) 
 }
 
 // returns 0 on success; out = {Tgen, theta}; info = {status, iter, fallback, maxiter} of the last MPC step
-extern "C" DLL_EXPORT int enmpc_step(void *h, double t, double gen_speed, double tow_acc, double theta_meas, double Tgen_meas,
+extern "C" DLL_EXPORT int enmpc_step(void *h, double t, double gen_speed, double tow_acc, double theta_meas, double Tgen_meas, double wind_meas,
                                      double *out, double *info, char *msg, int n_msg) {
     try {
         enmpc::Controller *c= static_cast<enmpc::Controller*>(h);
-        c->step(t, gen_speed, tow_acc, theta_meas, Tgen_meas, out);
+        c->step(t, gen_speed, tow_acc, theta_meas, Tgen_meas, wind_meas, out);
         if(info) { info[0]= c->last.status; info[1]= c->last.iter; info[2]= c->last.fallback; info[3]= c->last.maxiter; }
         return 0;
     } catch(std::exception &e) {

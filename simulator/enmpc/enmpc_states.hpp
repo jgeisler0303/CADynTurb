@@ -48,16 +48,27 @@ struct StateMap {
     }
 };
 
-// Index of an optional EKF blade state in the estimator's states_idx, -1 if its model has none (rigid blades).
+// Index of an optional EKF state in the estimator's states_idx, -1 if its model has none (rigid blades, no inflow states).
 template <class I> auto idx_bld_flp(const I &s, int) -> decltype((int)s.bld_flp) { return (int)s.bld_flp; }
 template <class I> int idx_bld_flp(const I &, long) { return -1; }
 template <class I> auto idx_bld_edg(const I &s, int) -> decltype((int)s.bld_edg) { return (int)s.bld_edg; }
 template <class I> int idx_bld_edg(const I &, long) { return -1; }
 
+template <class I> auto idx_vi_a(const I &s, int) -> decltype((int)s.vi_a) { return (int)s.vi_a; }
+template <class I> int idx_vi_a(const I &, long) { return -1; }
+template <class I> auto idx_vi_b(const I &s, int) -> decltype((int)s.vi_b) { return (int)s.vi_b; }
+template <class I> int idx_vi_b(const I &, long) { return -1; }
+
 // The MPC must not have a blade state that the EKF does not estimate.
 inline void check_blade_states(const StateMap &m, int i_flp, int i_edg) {
     if((i_flp<0 && (m.uses(S_FLP) || m.uses(S_FLP_D))) || (i_edg<0 && (m.uses(S_EDG) || m.uses(S_EDG_D))))
         throw std::runtime_error("enmpc: the MPC has a blade state that the EKF model lacks");
+}
+
+// Inflow states of the MPC or the EKF need the inflow observer, which is compiled in on request.
+inline void check_inflow_states(const StateMap &m, int i_vi_a, bool has_observer) {
+    if(!has_observer && (i_vi_a>=0 || m.uses(S_VI_A) || m.uses(S_VI_B)))
+        throw std::runtime_error("enmpc: the MPC or the EKF has inflow states, but the DLL was built without inflow observer");
 }
 
 }  // namespace enmpc
