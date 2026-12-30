@@ -14,6 +14,7 @@ Language mix: MATLAB (orchestration), Maxima (symbolic EOM), C++17 + Eigen (solv
 | `matlab/setup/` | `check_install*` / `verify*` per dependency, `makeRefSim` (OpenFAST reference runs), `setMexCompiler`, `askYesNo`. |
 | `matlab/gen/` | Parameter extraction + code generation + compilation (core pipeline). |
 | `matlab/sim_data/` | Loading OpenFAST/sim outputs (paths resolved as OpenFAST does, also in `ofCase` copies; external-control output `.SFunc.outb` as fallback), running mex/standalone/acados sims. |
+| `matlab/simulation/` | Running simulations: sets of OpenFAST reference simulations with AMPoWS and make (`makeRefSimSet`), the same cases and wind with another controller DLL (`deriveSimSet`), several sets at once with one limit on the parallel processes (`runSimSets`). Linux only. |
 | `matlab/observer/` | EKF auto-tuning, estimator evaluation, notch filters. |
 | `matlab/closedloop/` | `ofCase(fst, out_dir, opts)`: copies an OpenFAST case without touching the source (only changed modules are copied, every quoted path naming an existing file becomes absolute); `opts.set.<module>.<key>` overrides module inputs, `opts.add_out` appends OutList channels, `opts.TMax`, `opts.external` (ServoDyn PCMode = VSContrl = 4). |
 | `matlab/acados/` | Helpers for acados sim/OCP (param vectors, LUT pitch refs, sim JSON/templates). |
@@ -29,6 +30,7 @@ Language mix: MATLAB (orchestration), Maxima (symbolic EOM), C++17 + Eigen (solv
 | `simulator/` | Hand-written C++ runtime shared by all models (see below). |
 | `5MW_Baseline/` | NREL 5MW OpenFAST input deck; `5MW_Land_DLL_WTurb.fst` is the default parameter source. `DISCON.dll` is placed here by setup (not in git). |
 | `ref_sim/` | `openFAST_config_*.xlsx` → AMPoWS generates `sim_dyn_inflow/`, `sim_no_inflow/`, `wind/` (all gitignored) containing reference OpenFAST runs (`impulse_URef-12_*`, `1p1_NacYaw-0_URef-12_*`). Legacy; uses TurbSim SMOOTH (IEC class ignored). |
+| `ref_sim/sets/<set>/` | Reference sets made by `makeRefSimSet(xlsx, set)` (gitignored); with the optional env `CADYNTURB_RESULTS_DIR` they are in `$CADYNTURB_RESULTS_DIR/ref_sim/<set>/` instead (`refSimSetDir`). Never changed after creation. Content: configuration, copy of the turbine files incl. `DISCON.dll`, output list, `provenance.txt` (commits, tool versions, DLL hash), `sim/`, `wind/`. Several wind seeds per wind speed: one DLC row per seed (`1p2k<k>` with Wind-Type `NTM:k<k>`), so the wind files `NTM_k<k>_URef-<v>` stay apart. |
 
 ## Model naming convention (`model/`)
 
@@ -87,6 +89,7 @@ Header keys: `STATES`, `INPUTS`, `OUTPUTS`, `EXTERNAL` (functions implemented in
 - `sim_standalone(exe, fst, out, opts, win_on_linux, DISCON_dll, DLL_InFile)` runs `sim_<NAME>` and loads result; with `DISCON_dll` it rewrites ServoDyn/.fst copies (matlab-toolbox `Matlab2FAST`/`SetFASTPar`) to use an MPC DLL and copies the acados solver lib next to it.
 - `run_simulation(model, d_in, param, opts, step_predict, do_est, Q, R, ...)` drives `<model>_mex` / `<model>_ekf_mex` step by step against a reference `d_in` (`convertFAST_CADyn` maps channels ↔ states/inputs/outputs). `do_est` enables EKF (with auto-tuning via `param.Tadapt`); returns tuned `Q,R`.
 - `run_acados_simulation`, `make_acados_sim`: same with acados integrators.
+- `getRefSimSet(set, pattern)` lists the simulations of a set made by `makeRefSimSet`.
 - `get_ref_sims(dir, pattern)` lists ref sims with wind speed/yaw parsed from filenames (NaN if absent).
 - Uniform wind (`add_uniform_wind`): RAWS = WindSpeed + Gust column, last value held beyond the table (as InflowWind).
 
