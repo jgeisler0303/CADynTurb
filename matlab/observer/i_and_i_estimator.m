@@ -8,7 +8,8 @@ DT = diff(d.Time(1:2));
 RotSpeedF = d.LSSTipVxa.Data/30*pi;
 BlPitchCMeas = d.BlPitchC.Data;
 VS_LastGenTrq = d.GenTq.Data*1000;
-WE_Jtot = 3.0*(param.blade_I0_1_1 + param.blade_md0_3_1^2/param.blade_mass) + param.HubIner + param.GBRatio^2*param.GenIner;
+% blade_I0_1_1 is already about the rotor axis (SID reference at the rotor centre)
+WE_Jtot = 3.0*param.blade_I0_1_1 + param.HubIner + param.GBRatio^2*param.GenIner;
 WE_GearboxRatio = param.GBRatio;
 
 WE_Vw = zeros(size(RotSpeedF));

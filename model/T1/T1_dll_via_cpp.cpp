@@ -50,11 +50,10 @@ DECLSPEC void init() {
     model.param.NacYIner= 2.6078900000000000e+06;
     model.param.OverHang= -5.0190999999999999e+00;
     model.param.Twr2Shft= 1.9625600000000001e+00;
-    model.param.blade_I0_1_1= 1.2263300000000000e+07;
-    model.param.blade_I0_2_2= 1.2263300000000000e+07;
-    model.param.blade_I0_3_3= 1.6844799999999999e+04;
-    model.param.blade_mass= 1.6844799999999999e+04;
-    model.param.blade_md0_3_1= 3.7093900000000000e+05;
+    model.param.blade_I0_1_1= 1.2819500000000000e+07;
+    model.param.blade_I0_2_2= 1.2819500000000000e+07;
+    model.param.blade_I0_3_3= 1.7608799999999999e+04;
+    model.param.blade_mass= 1.7608799999999999e+04;
     model.param.g= 9.8066499999999994e+00;
     model.param.tower_Ct1_1_1_3= -1.1768199999999999e+03;
     model.param.tower_D0_1_1= 6.8439899999999998e+03;
@@ -63,15 +62,6 @@ DECLSPEC void init() {
     model.param.tower_frame_11_origin1_1_1_1= 1.0000000000000000e+00;
     model.param.tower_frame_11_phi1_1_3_1= -1.3957600000000001e-02;
     model.param.tower_frame_11_psi0_2_1= 1.7281999999999999e-02;
-    model.param.rho= 1.2250000000000001e+00;
-    model.param.Rrot= 6.3000000000000000e+01;
-    model.param.lambdaMin= 1.0000000000000000e+00;
-    model.param.lambdaMax= 1.3000000000000000e+01;
-    model.param.lambdaStep= 5.0000000000000000e-01;
-    model.param.thetaMin= 0.0000000000000000e+00;
-    model.param.thetaMax= 4.5000000000000000e+01;
-    model.param.thetaStep= 5.0000000000000000e-01;
-    model.param.Arot= 1.2468981242097889e+04;
     model.param.cm_lut(0, 0)= 5.6809327252686521e-03;
     model.param.cm_lut(0, 1)= 6.0468849125633415e-03;
     model.param.cm_lut(0, 2)= 6.4111340777479615e-03;
@@ -4622,6 +4612,15 @@ DECLSPEC void init() {
     model.param.ct_lut(24, 88)= -1.7856766246720293e+00;
     model.param.ct_lut(24, 89)= -1.7823543960087336e+00;
     model.param.ct_lut(24, 90)= -1.7790138173809851e+00;
+    model.param.Arot= 1.2468981242097889e+04;
+    model.param.Rrot= 6.3000000000000000e+01;
+    model.param.lambdaMax= 1.3000000000000000e+01;
+    model.param.lambdaMin= 1.0000000000000000e+00;
+    model.param.lambdaStep= 5.0000000000000000e-01;
+    model.param.rho= 1.2250000000000001e+00;
+    model.param.thetaMax= 4.5000000000000000e+01;
+    model.param.thetaMin= 0.0000000000000000e+00;
+    model.param.thetaStep= 5.0000000000000000e-01;
     
     model.precalcConsts();
 }
