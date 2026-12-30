@@ -62,6 +62,15 @@ assert(all(abs(out.BlPitchC.Data(2:end) - 10) < 1e-9) && all(abs(out.GenTq.Data(
 assert(max(abs(lg.t - (0:0.1:9.9))) < 1e-9 && isequal(size(lg.iter), [1 100]) && isnan(lg.extra(1)) && lg.extra(2) == 1, 'log entries')
 assert(iscell(lg.traj) && isequal(size(lg.traj{5}), [2 3]), 'trajectories')
 
+%% The 5 MW baseline controller keeps the rotor at rated speed in constant wind
+tw= (0:0.01:60)'; d_w= tscollection(tw);
+for c= {{'RAWS', 'm/s', 15}, {'GenTq', 'kNm', 40}, {'BlPitchC', 'deg', 9}, {'LSSTipVxa', 'rpm', 12}, {'LSSTipPxa', 'deg', 0}, {'Q_TFA1', 'm', 0.2}, {'QD_TFA1', 'm/s', 0}}
+    d_w= add_timeseries(d_w, c{1}{1}, c{1}{2}, c{1}{3} + 0*tw);
+end
+out= simulateController('T1', disconController(fullfile(repo, '5MW_Baseline', 'DISCON.dll'), 0.01), d_w, param);
+assert(abs(out.LSSTipVxa.Data(end) - 12.1) < 0.05 && abs(out.GenPwr.Data(end) - 5000) < 50 && out.BlPitchC.Data(end) > 8, 'end: %g rpm, %g kW, %g deg', ...
+    out.LSSTipVxa.Data(end), out.GenPwr.Data(end), out.BlPitchC.Data(end))
+
 %% Wrong time step, unsuitable option and close after an error
 c= replay; c.dt= 0.1;
 assert(strcmp(err_id(@() simulateController('T1', c, d_in, param)), 'run_simulation:controllerStep'), 'wrong time step accepted')
