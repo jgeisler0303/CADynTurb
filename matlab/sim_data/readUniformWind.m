@@ -9,7 +9,7 @@ function wind_tab = readUniformWind(filename, dataLines)
 %  integers for dis-contiguous row intervals.
 %
 %  Example:
-%  readUniformWind = importfile("/home/jgeisler/Temp/CADynTurb_Suite/CADynTurb/ref_sim/sim_dyn_inflow/impulse_URef-6_uni_wind.wnd", [4, Inf]);
+%  wind_tab = readUniformWind('impulse_URef-6_uni_wind.wnd');
 %
 %  See also READTABLE.
 %
@@ -18,8 +18,9 @@ function wind_tab = readUniformWind(filename, dataLines)
 %% Input handling
 
 % If dataLines is not specified, define defaults
+% header length differs between wind generators; comment lines are skipped instead
 if nargin < 2
-    dataLines = [4, Inf];
+    dataLines = [1, Inf];
 end
 
 %% Set up the Import Options and import the data
@@ -35,7 +36,8 @@ opts.VariableTypes = ["double", "double", "double", "double", "double", "double"
 
 % Specify file level properties
 opts.ExtraColumnsRule = "ignore";
-opts.EmptyLineRule = "read";
+opts.EmptyLineRule = "skip";
+opts.CommentStyle = "!";
 
 % Import the data
 wind_tab = readtable(filename, opts);
