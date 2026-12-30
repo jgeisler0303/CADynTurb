@@ -1,4 +1,5 @@
-function [d_out, cpu_time, int_err, n_steps, n_backsteps, n_sub_steps, Q, R, x_end_est, P_end]= run_simulation(model, d_in, param, opts, step_predict, do_est, Q, R, N, x0_est_, P0)
+function [d_out, cpu_time, int_err, n_steps, n_backsteps, n_sub_steps, Q, R, x_end_est, P_end, ctrl_log]= run_simulation(model, d_in, param, opts, step_predict, do_est, Q, R, N, x0_est_, P0, controller)
+% controller (optional): sets generator torque and pitch before each step, see simulateController
 
 sys_mex= str2func([model '_mex']);
 get_ekf_config= str2func([model '_ekf_config']);
@@ -31,6 +32,12 @@ else
     ode1 = false;
     model_indices
     indices_script_name = 'model_indices';
+end
+
+ctrl_log= [];
+with_ctrl= exist('controller', 'var') && ~isempty(controller);
+if with_ctrl && (step_predict || do_est)
+    error('run_simulation: a controller cannot be combined with step_predict or do_est')
 end
 
 t= d_in.Time;
@@ -100,8 +107,44 @@ if do_est<2
         [~, ~, ddq(:, 1)]= ...
             sys_mex(q(:, 1), dq(:, 1), ddq(:, 1), u(:, 1), param, t(2)-t(1), opts);
     end
+
+    if with_ctrl
+        % outputs at the start: the mex without time step
+        if ode1
+            [~, xdot_1]= sys_mex(x(:, 1), xdot(:, 1), u(:, 1), param, t(2)-t(1), opts);
+            y_pred(:, 1)= sys_mex(x(:, 1), xdot_1, u(:, 1), param);
+        else
+            y_pred(:, 1)= sys_mex(q(:, 1), dq(:, 1), ddq(:, 1), u(:, 1), param);
+        end
+        if exist('in_theta_idx', 'var')
+            pitch_idx= in_theta_idx;
+        elseif exist('in_theta1_idx', 'var')
+            pitch_idx= [in_theta1_idx in_theta2_idx in_theta3_idx];
+        else
+            error('run_simulation: a controller needs a model with the input theta or theta1 to theta3')
+        end
+        if abs(controller.dt/dt - 1) > 1e-6
+            error('run_simulation:controllerStep', 'the controller runs every %g s, but the time step of d_in is %g s', controller.dt, dt)
+        end
+        if isfield(controller, 'close'), closer= onCleanup(controller.close); end %#ok<NASGU>
+        if ~ismember('RAWS', gettimeseriesnames(d_in))
+            error('run_simulation: d_in needs the wind speed RAWS')
+        end
+        ctrl_info= cell(1, nt);
+        ctrl_state= [];
+    end
     
     for i= 2:nt
+        if with_ctrl
+            if ode1, x_ctrl= x(:, i-1); else, x_ctrl= [q(:, i-1); dq(:, i-1)]; end
+            meas= measurements(t(i-1), d_in.RAWS.Data(i-1), x_ctrl, y_pred(:, i-1), state_names, output_names, param);
+            meas.Tgen= u(in_Tgen_idx, i-1);
+            meas.pitch= -u(pitch_idx, i-1)';
+            if i==2, ctrl_state= controller.init(meas); end
+            [cmd, ctrl_state, ctrl_info{i-1}]= controller.step(ctrl_state, meas);
+            u(in_Tgen_idx, i)= cmd.Tgen;
+            u(pitch_idx, i)= -cmd.pitch;
+        end
         if ode1
             if step_predict
                 x_in= x_ref(:, i-1);
@@ -123,6 +166,7 @@ if do_est<2
         end
 
         if ~res
+            if with_ctrl, warning('run_simulation:stepFailed', 'integration failed at t = %g s, the results after that are zero', t(i)), end
             break
         end
     
@@ -136,6 +180,7 @@ if do_est<2
         end
     end
     P_end = Sigma_est;
+    if with_ctrl, ctrl_log= collect_log(t, ctrl_info); end
 else
     if ode1
         [x, ~, y_pred, Q, R, cpu_time, d_norm, p_xx, r_xx, s_xx, P_end]= ekf_mex(x(:, 1), u, y_meas, param, dt, ekf_config.x_ul, ekf_config.x_ll, Q, R, param.Tadapt, param.adaptScale, param.fixedQxx, param.fixedRxx, opts, P0);
@@ -172,4 +217,33 @@ else
     else
         x_end_est= [q(:, end); dq(:, end)];
     end
+end
+end
+
+function meas= measurements(t, vwind, x, y, state_names, output_names, param)
+meas= struct();
+for i= 1:numel(output_names), meas.(output_names{i})= y(i); end
+for i= 1:numel(state_names), meas.(state_names{i})= x(i); end
+meas.t= t;
+meas.vwind= vwind;
+if isfield(meas, 'phi_rot_d')
+    meas.rot_speed= meas.phi_rot_d;
+    if ~isfield(meas, 'gen_speed'), meas.gen_speed= param.GBRatio*meas.phi_rot_d; end
+end
+end
+
+function ctrl_log= collect_log(t, info)
+% steps without log entry are left out; numbers become row vectors, everything else cells
+k= find(~cellfun(@isempty, info));
+ctrl_log= struct('t', reshape(t(k), 1, []));
+for i= 1:numel(k)
+    for f= fieldnames(info{k(i)})'
+        v= info{k(i)}.(f{1});
+        is_num= (isnumeric(v) || islogical(v)) && isscalar(v);
+        if ~isfield(ctrl_log, f{1})
+            if is_num, ctrl_log.(f{1})= nan(1, numel(k)); else, ctrl_log.(f{1})= cell(1, numel(k)); end
+        end
+        if iscell(ctrl_log.(f{1})), ctrl_log.(f{1}){i}= v; else, ctrl_log.(f{1})(i)= v; end
+    end
+end
 end
