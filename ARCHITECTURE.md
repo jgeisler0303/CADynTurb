@@ -13,8 +13,8 @@ Language mix: MATLAB (orchestration), Maxima (symbolic EOM), C++17 + Eigen (solv
 | `matlab/configCADynTurb.m` | Template for user config; real one is `matlab/my_configCADynTurb.m` (gitignored, auto-appended by setup with `setenv(...)` lines). |
 | `matlab/setup/` | `check_install*` / `verify*` per dependency, `makeRefSim` (OpenFAST reference runs), `setMexCompiler`, `askYesNo`. |
 | `matlab/gen/` | Parameter extraction + code generation + compilation (core pipeline). |
-| `matlab/sim_data/` | Loading OpenFAST/sim outputs (paths resolved as OpenFAST does, also in `ofCase` copies; external-control output `.SFunc.outb` as fallback), running mex/standalone/acados sims. |
-| `matlab/simulation/` | Running simulations: sets of OpenFAST reference simulations with AMPoWS and make (`makeRefSimSet`), the same cases and wind with another controller DLL (`deriveSimSet`), several sets at once with one limit on the parallel processes (`runSimSets`). Linux only. |
+| `matlab/sim_data/` | Loading OpenFAST/sim outputs (paths resolved as OpenFAST does, also in `ofCase` copies; external-control output `.SFunc.outb` as fallback), conversion between OpenFAST channels and model vectors. |
+| `matlab/simulation/` | Running simulations: our models as mex, standalone or acados simulation (`run_simulation`, `sim_standalone`, `run_acados_simulation`); sets of OpenFAST reference simulations with AMPoWS and make (`makeRefSimSet`), the same cases and wind with another controller DLL (`deriveSimSet`), several sets at once with one limit on the parallel processes (`runSimSets`). The sets are Linux only. |
 | `matlab/observer/` | EKF auto-tuning, estimator evaluation, notch filters. |
 | `matlab/closedloop/` | `ofCase(fst, out_dir, opts)`: copies an OpenFAST case without touching the source (only changed modules are copied, every quoted path naming an existing file becomes absolute); `opts.set.<module>.<key>` overrides module inputs, `opts.add_out` appends OutList channels, `opts.TMax`, `opts.external` (ServoDyn PCMode = VSContrl = 4). |
 | `matlab/acados/` | Helpers for acados sim/OCP (param vectors, LUT pitch refs, sim JSON/templates). |
