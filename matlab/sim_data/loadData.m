@@ -14,7 +14,7 @@ if ext==".fst"
     fstConfig = FAST2Matlab(file_path);
     inflowConfig = GetFASTPar_Subfile(fstConfig, 'InflowFile', fst_dir);
     % OpenFAST resolves the wind file relative to the InflowWind file, which need not sit next to
-    % the main file (e.g. ofCase copies only changed modules)
+    % the main file (e.g. deriveFASTCase copies only changed modules)
     ifw_dir = fileparts(GetFullFileName(GetFASTPar(fstConfig, 'InflowFile'), fst_dir));
     WindType = GetFASTPar(inflowConfig, 'WindType');
     switch WindType

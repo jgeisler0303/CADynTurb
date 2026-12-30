@@ -21,7 +21,7 @@
 % Output:
 %   d           tscollection (loadFAST) of the AeroDyn outputs
 %
-% See also: aerodynAeroQSField, ofCase, loadFAST
+% See also: aerodynAeroQSField, deriveFASTCase, loadFAST
 
 function d= aerodynSim(t, WndSpeed, RotSpd, Pitch, FST_file, HubHt, outputs, opts)
 if isempty(getenv('AD_DRIVER'))
@@ -43,8 +43,8 @@ set= opts.set;
 if opts.ideal
     set.TwrPotent= '0'; set.TwrShadow= '0'; set.TwrAero= 'False';
 end
-% ofCase copies the AeroDyn file with absolute paths into work_dir; the source stays untouched
-C= ofCase(FST_file, opts.work_dir, struct('set', struct('AD', set)));
+% deriveFASTCase copies the AeroDyn file with absolute paths into work_dir; the source stays untouched
+C= deriveFASTCase(FST_file, opts.work_dir, struct('set', struct('AD', set)));
 FST= FAST2Matlab(C.fst);
 AD_file= strrep(GetFASTPar(FST, 'AeroFile'), '"', '');
 ED_file= strrep(GetFASTPar(FST, 'EDFile'), '"', '');

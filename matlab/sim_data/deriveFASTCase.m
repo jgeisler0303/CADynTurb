@@ -1,4 +1,4 @@
-function C= ofCase(fst_src, out_dir, opts)
+function C= deriveFASTCase(fst_src, out_dir, opts)
 % Copy of an OpenFAST case for the library plant, written to out_dir; the source (e.g. a pinned
 % reference set) is only read.
 %
@@ -88,7 +88,7 @@ for i= 1:numel(lines)
     t= split(strtrim(lines(i)));
     if numel(t) >= 2 && t(2) == key, v= t(1); return, end
 end
-error('ofCase: key %s not found', key)
+error('deriveFASTCase: key %s not found', key)
 end
 
 function lines= set_value(lines, key, val)
@@ -100,7 +100,7 @@ for i= 1:numel(lines)
         return
     end
 end
-error('ofCase: key %s not found', key)
+error('deriveFASTCase: key %s not found', key)
 end
 
 function lines= add_outputs(lines, ch)
