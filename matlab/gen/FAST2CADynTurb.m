@@ -7,83 +7,16 @@ if ~exist('blade_modes', 'var')
 end
 
 fst_dir= fileparts(fst_file);
-% base_path= fullfile(fst_dir, fname);
-
 param= [];
-
-%% tower model
-fstDataOut = FAST2Matlab(fst_file);
-
-EDFile= strrep(GetFASTPar(fstDataOut, 'EDFile'), '"', '');
-edDataOut = FAST2Matlab(fullfile(fst_dir, EDFile));
-EDTwrFile= strrep(GetFASTPar(edDataOut, 'TwrFile'), '"', '');
-
-edtwrDataOut = FAST2Matlab(fullfile(fst_dir, EDTwrFile));
-
-
-Rz= getFASTTableColumn(edtwrDataOut.TowProp, 'HtFract') * GetFASTPar(edDataOut, 'TowerHt');
-mu= getFASTTableColumn(edtwrDataOut.TowProp, 'TMassDen');
-EIy= getFASTTableColumn(edtwrDataOut.TowProp, 'TwFAStif');
-EIz= getFASTTableColumn(edtwrDataOut.TowProp, 'TwSSStif');
-
-data= struct([]);
-n= length(Rz);
-for i= 1:n
-    data(i).Rz= Rz(i);
-    data(i).mu= mu(i);
-    data(i).EIy= EIy(i);
-    data(i).EIz= EIz(i);
-    data(i).node_interpolation= 'linear';
-end
-
-tw_sid= FEMBeam2SID(data, 1, tower_modes, 1);
-% TODO: allow more than 2 tower modes
-if size(tw_sid.Ke.M0, 1)==2
-    tw_sid.De.M0= diag(2*sqrt(diag(tw_sid.Me.M0*tw_sid.Ke.M0)) .* [GetFASTPar(edtwrDataOut, 'TwrFADmp(1)') GetFASTPar(edtwrDataOut, 'TwrSSDmp(1)')]'/100);
-else
-    tw_sid.De.M0= 2*sqrt(tw_sid.Me.M0*tw_sid.Ke.M0) .* GetFASTPar(edtwrDataOut, 'TwrFADmp(1)')/100;
-end
-tw_sid.De.structure= 1;
-
-%  write_sid_maxima(tw_sid, [base_path '_tw_sid'], 'tower', length(tw_sid.frame), 1e-5, 1)
+[tw_sid, bd_sid, ed]= FASTStructureSID(fst_file, tower_modes, blade_modes);
+fstDataOut= FAST2Matlab(fst_file);
+edDataOut= ed.main;
 
 tname= [tempname '.m'];
 write_sid_maxima(tw_sid, tname, 'tower', 'last', 1e-5, 2);
 param= load2struct(tname, param);
 param.num_tower_frames= length(tw_sid.frame);
 delete(tname)
-
-%% blade model
-EDBldFile= strrep(GetFASTPar(edDataOut, 'BldFile(1)'), '"', '');
-edbldDataOut = FAST2Matlab(fullfile(fst_dir, EDBldFile));
-
-BldLen= GetFASTPar(edDataOut, 'TipRad') - GetFASTPar(edDataOut, 'HubRad');
-Rz= getFASTTableColumn(edbldDataOut.BldProp, 'BlFract') * BldLen + GetFASTPar(edDataOut, 'HubRad');
-mu= getFASTTableColumn(edbldDataOut.BldProp, 'BMassDen');
-EIy= getFASTTableColumn(edbldDataOut.BldProp, 'FlpStff');
-EIz= getFASTTableColumn(edbldDataOut.BldProp, 'EdgStff');
-phi_abs= -getFASTTableColumn(edbldDataOut.BldProp, 'StrcTwst')/180*pi;
-phi= 1.3*[phi_abs(1); diff(phi_abs(:))]; % TODO: dirty hack to get 3D mode shapes right
-
-data= struct([]);
-n= length(Rz);
-for i= 1:n
-    data(i).Rz= Rz(i);
-    data(i).mu= mu(i);
-    data(i).EIy= EIy(i);
-    data(i).EIz= EIz(i);
-    data(i).phi= phi(i);
-    data(i).node_interpolation= 'linear';
-end
-
-bd_sid= FEMBeam2SID(data, 1, blade_modes, 1);
-% TODO: allow more than 2 blade modes
-if size(bd_sid.Ke.M0, 1)==2
-    bd_sid.De.M0= 2*real(sqrt(bd_sid.Me.M0*bd_sid.Ke.M0)) * diag([GetFASTPar(edbldDataOut, 'BldFlDmp(1)') GetFASTPar(edbldDataOut, 'BldEdDmp(1)')])/100;
-else
-    bd_sid.De.M0= 2*real(sqrt(bd_sid.Me.M0*bd_sid.Ke.M0)) * diag(GetFASTPar(edbldDataOut, 'BldFlDmp(1)'))/100;
-end
-bd_sid.De.structure= 2;
 
 tname= [tempname '.m'];
 write_sid_maxima(bd_sid, tname, 'blade', 'all', 1e-5, 2);
@@ -95,7 +28,7 @@ delete(tname)
 data= loadAeroData(fst_file);
 
 R= zeros(1, length(bd_sid.frame));
-ModalShape= cell(size(bd_sid.frame(i).Phi.M0, 2), 1);
+ModalShape= cell(size(bd_sid.frame(end).Phi.M0, 2), 1);
 for i= 1:length(bd_sid.frame)
     R(i)= bd_sid.frame(i).origin.M0(3);
     for j= 1:size(bd_sid.frame(i).Phi.M0, 2)
