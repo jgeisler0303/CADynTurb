@@ -1,4 +1,4 @@
-% Unit tests for computeKPIs; run with runtests('test_computeKPIs').
+% Unit tests for computeKPIs; run with runtests('matlab/tests/test_computeKPIs.m').
 
 A = 3; f = 0.5; m = 4; dt = 0.01;
 t = (0:dt:630)';

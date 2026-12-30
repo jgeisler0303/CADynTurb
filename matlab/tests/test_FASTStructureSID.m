@@ -1,6 +1,6 @@
 % Unit tests for the tower and blade SIDs of FASTStructureSID against the ElastoDyn input (distributed properties
 % with ElastoDyn's adjustment factors) and against ElastoDyn's own mass summary (data/5MW_Land.ED.sum).
-% Run with runtests('test_FASTStructureSID').
+% Run with runtests('matlab/tests/test_FASTStructureSID.m').
 
 repo= fileparts(fileparts(fileparts(mfilename('fullpath'))));
 fst_file= fullfile(repo, '5MW_Baseline', '5MW_Land_DLL_WTurb.fst');

@@ -1,4 +1,4 @@
-% Unit tests for kpiWindWeights; run with runtests('test_kpiWindWeights').
+% Unit tests for kpiWindWeights; run with runtests('matlab/tests/test_kpiWindWeights.m').
 
 %% Rayleigh: closed form (c = 2*v_mean/sqrt(pi))
 v= 4:22;

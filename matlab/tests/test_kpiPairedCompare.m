@@ -1,4 +1,4 @@
-% Unit tests for kpiPairedCompare; run with runtests('test_kpiPairedCompare').
+% Unit tests for kpiPairedCompare; run with runtests('matlab/tests/test_kpiPairedCompare.m').
 % Hand example: bins 8 and 12 m/s, two seeds each, weights 0.25/0.75; B is constant within a bin, so
 % the bootstrap distribution of A's bin means is {lo, mid, hi} with probabilities 1/4, 1/2, 1/4.
 %   E:   A 8: [10 12], 12: [20 22]; B 8: [10 10], 12: [20 20]

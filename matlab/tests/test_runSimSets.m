@@ -1,4 +1,4 @@
-% Unit test for runSimSets with makefiles that only write log files; run with runtests('test_runSimSets'). Needs make.
+% Unit test for runSimSets with makefiles that only write log files; run with runtests('matlab/tests/test_runSimSets.m'). Needs make.
 root = tempname; c = onCleanup(@() rmdir(root, 's'));
 ok = 'OpenFAST terminated normally.'; txt = {ok, ok, 'Aborting OpenFAST.'};
 S = cell(1, 3);

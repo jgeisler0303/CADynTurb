@@ -1,4 +1,4 @@
-% Unit tests for computeControlKPIs; run with runtests('test_computeControlKPIs').
+% Unit tests for computeControlKPIs; run with runtests('matlab/tests/test_computeControlKPIs.m').
 % Pitch 0 -> 1 -> 0 -> 1 deg in 1 s ramps (dt 0.01 s), a 0.02 deg dither below the dead band on top of
 % the first plateau, root moment 2 kNm constant: travel 3 deg + dither, 2 reversals, LRD = 2 x travel.
 dt = 0.01;

@@ -1,4 +1,4 @@
-% Unit tests for readUniformWind and add_uniform_wind; run with runtests('test_uniformWind').
+% Unit tests for readUniformWind and add_uniform_wind; run with runtests('matlab/tests/test_uniformWind.m').
 f = [tempname '.wnd']; c = onCleanup(@() delete(f));
 rows = ["0 8 0 0 0 0 0 0"; "10 8 0 0 0 0 0 0"; "20 10 0 0 0 0 0 2"];
 w = @(n_head) writelines([repmat("! header", n_head, 1); replace(rows, " ", sprintf("\t"))], f);

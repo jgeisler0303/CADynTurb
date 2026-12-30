@@ -1,5 +1,5 @@
 % Unit test for makeRefSimSet, getRefSimSet and deriveSimSet without simulations: only the input files are written.
-% Run with runtests('test_deriveSimSet'). Needs AMPoWS. Linux only.
+% Run with runtests('matlab/tests/test_deriveSimSet.m'). Needs AMPoWS. Linux only.
 cdt = getenv('CADYNTURB_DIR');
 root = tempname; mkdir(root)
 c_dir = onCleanup(@() rmdir(root, 's'));

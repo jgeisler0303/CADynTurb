@@ -1,6 +1,6 @@
 % Unit test for the drivetrain inertia of the generated models with rigid blades (T0_est, T1, T1_est, T1_opt): the mass
 % matrix entry of the rotor angle must be ElastoDyn's rotor inertia (data/5MW_Land.ED.sum) plus the generator inertia.
-% Run with runtests('test_modelInertia'). Needs Maxima and a C++ compiler.
+% Run with runtests('matlab/tests/test_modelInertia.m'). Needs Maxima and a C++ compiler.
 repo= fileparts(fileparts(fileparts(mfilename('fullpath'))));
 [tw_sid, bd_sid, ed]= FASTStructureSID(fullfile(repo, '5MW_Baseline', '5MW_Land_DLL_WTurb.fst'), {[1 -2]}, 1);
 param= struct('GBRatio', GetFASTPar(ed.main, 'GBRatio'), 'GenIner', GetFASTPar(ed.main, 'GenIner'), 'HubIner', GetFASTPar(ed.main, 'HubIner'));
