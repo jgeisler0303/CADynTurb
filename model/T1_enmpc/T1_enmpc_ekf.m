@@ -10,7 +10,7 @@ function ekf= T1_enmpc_ekf(g, s, out_dir, sim_files)
 %   .dir, .name, .param   generated model and its parameters
 %   .Q0, .R0              start values of the covariances: result of the filter for this simulation
 %   .q_wind               variance of the change of wind speed per time step
-%   .v_mean               mean wind speed (m/s)
+%   .v_mean               mean wind speed at hub height (m/s)
 %   .wind_decay_time      time constant with which the wind returns to its mean (s): wind_length/v_mean
 name= 'T1_enmpc_est'; model_dir= fileparts(mfilename('fullpath')); gen_dir= fullfile(out_dir, 'ekf');
 if ~isfolder(gen_dir), mkdir(gen_dir), end
@@ -42,12 +42,12 @@ cfg= T1_enmpc_est_ekf_config();
 ekf= struct([]);
 for i= 1:numel(sim_files)
     [~, d]= evalc('loadData(sim_files{i})');
-    wind= d.RAWS.Data; dt= d.Time(2) - d.Time(1); n= round(300/dt);
+    wind= d.Wind1VelX.Data; dt= d.Time(2) - d.Time(1); n= round(300/dt);
     if numel(wind) < 1.5*n, error('T1_enmpc_ekf: %s is shorter than 7.5 minutes', sim_files{i}), end
     e= struct('dir', gen_dir, 'name', name, 'param', param, 'T_adapt', 30, 'v_mean', mean(wind));
     e.wind_decay_time= s.get('wind_length')/e.v_mean;
-    % variation of the wind around its mean over 5 minutes; a random process with this standard deviation and decay time changes
-    % by 2*std^2*dt/decay time per time step
+    % variation of the wind at hub height, as an anemometer measures it, around its mean over 5 minutes. A random process with
+    % this standard deviation and decay time changes by 2*std^2*dt/decay time per time step
     dev= wind - movmean(wind, [n-1 0]);
     e.q_wind= s.get('wind_noise_factor')*2*std(dev(n+1:end))^2*dt/e.wind_decay_time;
     p= param; p.Tadapt= e.T_adapt; p.fixedQxx= e.q_wind*double(cfg.estimated_states == vwind_idx);

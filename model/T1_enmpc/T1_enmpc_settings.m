@@ -31,8 +31,8 @@ s= s.add('m_revolution', 6, '-', 'requirement', 'Woehler exponent of the drivetr
 s= s.add('omega_opt', 122.90967/GB, 'rad/s', 'spec', 'rotor speed above rated: PC_RefSpd of the ROSCO controller for this turbine');
 
 % wind model of the Kalman filter and of the prediction
-s= s.add('wind_length', 418, 'm', 'derived', 'the wind returns to its mean within the time wind_length/wind speed; from simulations');
-s= s.add('wind_noise_factor', 4, '-', 'requirement', 'variance of the wind changes in the Kalman filter, relative to the wind model');
+s= s.add('wind_length', 340, 'm', 'spec', 'the wind returns to its mean with the time constant wind_length/wind speed; length scale of IEC 61400-1');
+s= s.add('wind_noise_factor', 1.5, '-', 'requirement', 'variance of the wind changes in the Kalman filter, relative to the wind model');
 
 % scales: typical sizes
 pitch_max= min(s.get('pitch_max'), 45*pi/180);
