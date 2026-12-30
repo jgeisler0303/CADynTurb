@@ -1,5 +1,5 @@
 function C= deriveFASTCase(fst_src, out_dir, opts)
-% Copy of an OpenFAST case for the library plant, written to out_dir; the source (e.g. a pinned
+% Copy of an OpenFAST case with changed inputs, written to out_dir; the source (e.g. a pinned
 % reference set) is only read.
 %
 % fst_src   main input file of the source case
@@ -9,7 +9,9 @@ function C= deriveFASTCase(fst_src, out_dir, opts)
 %                      OutList if missing; modules 'ED', 'SrvD', 'AD', 'IfW'
 %           .TMax      simulation length (s); default: the source's
 %           .set       struct, module name -> struct of input key -> value (char), set in that
-%                      module's file, e.g. set.AD.WakeMod = '1'; modules as add_out
+%                      module's file, e.g. set.AD.WakeMod = '1'; modules as add_out; for keys that
+%                      are no field names (PreCone(1)) a cell array {key, value; ...} instead;
+%                      module 'FST' sets keys of the main file (e.g. DT, NumCrctn)
 %
 % Only the main file and the modules that change are copied; every quoted path in a copied file
 % that names an existing file relative to its source directory becomes absolute, so unchanged
@@ -37,8 +39,10 @@ for i= 1:numel(mods)
         ml= absolutize(readlines(f_src), fileparts(f_src));
         if isfield(opts.add_out, m), ml= add_outputs(ml, opts.add_out.(m)); end
         if isfield(opts.set, m)
-            for k= fieldnames(opts.set.(m))'
-                ml= set_value(ml, k{1}, opts.set.(m).(k{1}));
+            kv= opts.set.(m);
+            if isstruct(kv), kv= [fieldnames(kv) struct2cell(kv)]; end
+            for k= 1:size(kv, 1)
+                ml= set_value(ml, kv{k, 1}, kv{k, 2});
             end
         end
         if strcmp(m, 'SrvD') && opts.external
@@ -56,6 +60,11 @@ for i= 1:numel(mods)
     end
 end
 lines= absolutize(lines, src_dir);
+if isfield(opts.set, 'FST')
+    kv= opts.set.FST;
+    if isstruct(kv), kv= [fieldnames(kv) struct2cell(kv)]; end
+    for k= 1:size(kv, 1), lines= set_value(lines, kv{k, 1}, kv{k, 2}); end
+end
 if isfield(opts, 'TMax'), lines= set_value(lines, 'TMax', num2str(opts.TMax, 10)); end
 C.TMax= str2double(get_value(lines, 'TMax'));
 C.dt= str2double(get_value(lines, 'DT'));
