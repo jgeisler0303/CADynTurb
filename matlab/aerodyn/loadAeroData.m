@@ -13,7 +13,7 @@ fst_dir= fileparts(fst_file);
 fstDataOut = FAST2Matlab(fst_file);
 
 % paths resolve as in OpenFAST: modules relative to the main file, blade and airfoil files relative
-% to the AeroDyn file; absolute paths (e.g. in ofCase copies) are used as they are
+% to the AeroDyn file; absolute paths (e.g. in deriveFASTCase copies) are used as they are
 EDFile= strrep(GetFASTPar(fstDataOut, 'EDFile'), '"', '');
 edDataOut = FAST2Matlab(GetFullFileName(EDFile, fst_dir));
 

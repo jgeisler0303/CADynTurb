@@ -39,3 +39,33 @@ if any(strcmp(files_to_generate, '_acados.m')) && recompile(acados_ext_file_gen,
 end
 
 makeCAGEM(mac_file_gen, target_path, skip_gen, files_to_generate, reduce_consts)
+
+% CADyn's gentran output wraps statements at clinelen (1000, cadyn_gen_template): harmless in C++,
+% a syntax error in MATLAB. Join the wrapped lines of the generated .m files.
+for i= 1:numel(files_to_generate)
+    f= files_to_generate{i};
+    if ~endsWith(f, '.m'), continue, end
+    if startsWith(f, '_'), f= [model_name f]; end
+    f= fullfile(target_path, f);
+    if exist(f, 'file'), joinWrappedLines(f, 900); end
+end
+end
+
+function joinWrappedLines(file, min_len)
+% A line of at least min_len characters that does not end its statement continues on the next line.
+L= readlines(file);
+out= strings(0, 1);
+k= 1;
+n_join= 0;
+while k <= numel(L)
+    s= L(k);
+    while strlength(s) >= min_len && ~endsWith(strtrim(s), [";" "," "..."]) && k < numel(L)
+        k= k + 1;
+        s= s + strtrim(L(k));
+        n_join= n_join + 1;
+    end
+    out(end+1, 1)= s; %#ok<AGROW>
+    k= k + 1;
+end
+if n_join > 0, writelines(out, file); end
+end

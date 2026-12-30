@@ -46,7 +46,8 @@ nacelle.addChild(hub);
 
 % Blades
 for i = 1:3
-    blade = RigidBody(sprintf('blade%d', i), [], T1_est.params.blade_mass, diag([T1_est.params.blade_I0_1_1, T1_est.params.blade_I0_2_2, T1_est.params.blade_I0_3_3]));
+    % SID inertia blade_I0 is about the rotor centre; the body sits at its CoG (translate below)
+    blade = RigidBody(sprintf('blade%d', i), [], T1_est.params.blade_mass, diag([T1_est.params.blade_I0_1_1 - T1_est.params.blade_md0_3_1^2/T1_est.params.blade_mass, T1_est.params.blade_I0_2_2 - T1_est.params.blade_md0_3_1^2/T1_est.params.blade_mass, T1_est.params.blade_I0_3_3]));
     blade.translate([-T1_est.params.HubCM, 0, 0]);
     % sym(2) is important to be able to simplify equations
     blade.rotateLocalAxis('x', (i-1)*T1_est.sym(2)/3*T1_est.sym(pi))

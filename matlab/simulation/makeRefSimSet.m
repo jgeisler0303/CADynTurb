@@ -1,0 +1,112 @@
+function set_dir = makeRefSimSet(config_xlsx, set_name, opts)
+% Create a set of reference simulations with AMPoWS and OpenFAST in a directory of its own: copies the AMPoWS
+% configuration, the turbine files and the output list there, records where everything came from (provenance.txt),
+% writes all input files and runs all simulations with make. An existing set is never changed: a changed
+% configuration needs a new name. Linux only (make, sha256sum).
+%
+% config_xlsx       AMPoWS configuration; its paths are relative to the set (./<turbine>/..., ./sim, ./wind)
+% set_name          name of the set, see refSimSetDir for its location
+% opts.OutList      output list, default ref_sim/OutListParameters.xlsx
+% opts.TurbineDir   turbine files including DISCON.dll, default 5MW_Baseline
+% opts.Root         parent directory of the set, default see refSimSetDir
+% opts.Run          false: only write the input files
+% opts.Jobs         number of parallel OpenFAST processes
+%
+% Read the results with getRefSimSet. See also: deriveSimSet
+arguments
+    config_xlsx (1,:) char
+    set_name (1,:) char
+    opts.OutList (1,:) char = ''
+    opts.TurbineDir (1,:) char = ''
+    opts.Root (1,:) char = ''
+    opts.Run (1,1) logical = true
+    opts.Jobs (1,1) double = 8
+end
+
+cdt_dir = getenv('CADYNTURB_DIR');
+if isempty(cdt_dir), error('CADYNTURB_DIR is not set; run setupCADynTurb first'); end
+openfast_exe = getenv('OPENFAST');
+turbsim_exe = getenv('TURBSIM');
+if isempty(openfast_exe) || isempty(turbsim_exe)
+    error('The environment variables OPENFAST and TURBSIM must be set to the paths of the programs (my_configCADynTurb.m)');
+end
+if isempty(opts.TurbineDir), opts.TurbineDir = fullfile(cdt_dir, '5MW_Baseline'); end
+if isempty(opts.OutList), opts.OutList = fullfile(cdt_dir, 'ref_sim', 'OutListParameters.xlsx'); end
+
+if isempty(opts.Root), set_dir = refSimSetDir(set_name); else, set_dir = fullfile(opts.Root, set_name); end
+if exist(set_dir, 'dir'), error('Reference set "%s" already exists', set_dir); end
+mkdir(set_dir)
+
+[~, turbine_name] = fileparts(opts.TurbineDir);
+if ~exist(fullfile(opts.TurbineDir, 'DISCON.dll'), 'file')
+    error('No DISCON.dll in "%s"', opts.TurbineDir);
+end
+copyfile(opts.TurbineDir, fullfile(set_dir, turbine_name))
+copyfile(opts.OutList, fullfile(set_dir, 'OutListParameters.xlsx'))
+copyfile(config_xlsx, fullfile(set_dir, 'openFAST_config.xlsx'))
+
+writeProvenance(fullfile(set_dir, 'provenance.txt'), cdt_dir, config_xlsx, ...
+    fullfile(set_dir, turbine_name, 'DISCON.dll'), openfast_exe, turbsim_exe)
+
+openFAST_preprocessor(fullfile(set_dir, 'openFAST_config.xlsx'), openfast_exe, turbsim_exe);
+
+if opts.Run
+    sim_rel = readcell(fullfile(set_dir, 'openFAST_config.xlsx'), 'Sheet', 'config', 'Range', 'B10');
+    sim_dir = fullfile(set_dir, sim_rel{1});
+    status = system(sprintf('make -C "%s" -j %d > "%s" 2>&1', sim_dir, opts.Jobs, fullfile(set_dir, 'make.log')));
+    if status, error('make failed, see %s', fullfile(set_dir, 'make.log')); end
+    % OpenFAST may abort after writing a partial .outb, which make treats as success
+    logs = dir(fullfile(sim_dir, '*_maininput.log'));
+    bad = {};
+    for i = 1:numel(logs)
+        if ~contains(fileread(fullfile(sim_dir, logs(i).name)), 'OpenFAST terminated normally')
+            bad{end+1} = logs(i).name; %#ok<AGROW>
+        end
+    end
+    if ~isempty(bad)
+        error('OpenFAST did not terminate normally in:\n  %s', strjoin(bad, '\n  '));
+    end
+end
+end
+
+
+function writeProvenance(file, cdt_dir, config_xlsx, discon, openfast_exe, turbsim_exe)
+fid = fopen(file, 'w');
+c = onCleanup(@() fclose(fid));
+fprintf(fid, 'created: %s\n', char(datetime('now', 'Format', 'yyyy-MM-dd HH:mm:ss')));
+fprintf(fid, 'config source: %s\n', repoRelative(config_xlsx));
+fprintf(fid, 'CADynTurb: %s\n', gitDescribe(cdt_dir));
+fprintf(fid, 'AMPoWS: %s\n', gitDescribe(fullfile(cdt_dir, '..', 'AMPoWS')));
+fprintf(fid, 'OpenFAST: %s\n', toolVersion(openfast_exe, 'OpenFAST-v'));
+fprintf(fid, 'TurbSim: %s\n', toolVersion(turbsim_exe, 'TurbSim'));
+fprintf(fid, 'DISCON.dll sha256: %s\n', sha256(discon));
+end
+
+function s = gitDescribe(repo)
+[~, h] = system(['git -C "' repo '" rev-parse HEAD']);
+[~, d] = system(['git -C "' repo '" status --porcelain --untracked-files=no']);
+s = strtrim(h);
+if ~isempty(strtrim(d)), s = [s ' (dirty)']; end
+end
+
+function s = repoRelative(file)
+[st, top] = system(['git -C "' fileparts(file) '" rev-parse --show-prefix']);
+[~, name, ext] = fileparts(file);
+if st, s = [name ext]; else, s = [strtrim(top) name ext]; end
+end
+
+function s = toolVersion(exe, pattern)
+if isempty(exe), s = 'unknown'; return, end
+[~, out] = system(['"' exe '" -v']);
+lines = strtrim(splitlines(out));
+idx = find(contains(lines, pattern), 1);
+if isempty(idx), s = 'unknown'; else, s = lines{idx}; end
+% TurbSim prints its name alone; the version follows on a later line
+v = regexp(out, 'v\d+\.\d+\.\d+[^\s]*', 'match', 'once');
+if ~isempty(v) && ~contains(s, v), s = [s ' ' v]; end
+end
+
+function s = sha256(file)
+[st, out] = system(['sha256sum "' file '"']);
+if st, s = 'unknown'; else, s = strtok(out); end
+end

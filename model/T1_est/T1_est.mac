@@ -40,27 +40,30 @@ TrefG[3]:  Tdisp(HubCM+OverHang-NacCMxn, -NacCMyn, Twr2Shft-NacCMzn).Trotx(phi_r
 
 /* 4,5,6 Blades */
 load(filename_merge(load_pathname, "bd_sid.mac"));
+/* The SID inertia blade_I0 is about the blade reference (rotor centre); the rigid blade body
+   sits at its centre of gravity (Tdisp below), so its inertia must be about the CoG:
+   parallel-axis shift by mass*r_cg^2 (r_cg along the blade axis, z) */
 
 /* Blade 1 */
 mass[4]: blade_mass;
-Ixx[4]: blade_I0_1_1;
-Iyy[4]: blade_I0_2_2;
+Ixx[4]: blade_I0_1_1 - blade_md0_3_1^2/blade_mass;
+Iyy[4]: blade_I0_2_2 - blade_md0_3_1^2/blade_mass;
 Izz[4]: blade_I0_3_3;
 BodyRef[4]: 3;
 TrefG[4]:  Tdisp(-HubCM, 0, 0).Trotz(theta).Tdisp(0, 0, blade_md0_3_1/blade_mass);
 
 /* Blade 2 */
 mass[5]: blade_mass;
-Ixx[5]: blade_I0_1_1;
-Iyy[5]: blade_I0_2_2;
+Ixx[5]: blade_I0_1_1 - blade_md0_3_1^2/blade_mass;
+Iyy[5]: blade_I0_2_2 - blade_md0_3_1^2/blade_mass;
 Izz[5]: blade_I0_3_3;
 BodyRef[5]: 3;
 TrefG[5]:  Tdisp(-HubCM, 0, 0).Trotx(%pi/3*2).Trotz(theta).Tdisp(0, 0, blade_md0_3_1/blade_mass);
 
 /* Blade 3 */
 mass[6]: blade_mass;
-Ixx[6]: blade_I0_1_1;
-Iyy[6]: blade_I0_2_2;
+Ixx[6]: blade_I0_1_1 - blade_md0_3_1^2/blade_mass;
+Iyy[6]: blade_I0_2_2 - blade_md0_3_1^2/blade_mass;
 Izz[6]: blade_I0_3_3;
 BodyRef[6]: 3;
 TrefG[6]:  Tdisp(-HubCM, 0, 0).Trotx(%pi/3*4).Trotz(theta).Tdisp(0, 0, blade_md0_3_1/blade_mass);

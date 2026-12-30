@@ -72,7 +72,9 @@ adDataOut= setParam(adDataOut, 'AFAeroMod', 1, param);
 adDataOut= setParam(adDataOut, 'TwrPotent', 0, param);
 adDataOut= setParam(adDataOut, 'TwrShadow', '0', param);
 adDataOut= setParam(adDataOut, 'TwrAero', 'False', param);
-ad_tfile= [AD_file '.tmp'];
+% unique names, so that several MATLAB sessions can run side by side
+[~, uid]= fileparts(tempname);
+ad_tfile= [AD_file '.' uid '.tmp'];
 ad_tpath= fullfile(fst_dir, ad_tfile);
 FST= SetFASTPar(FST, 'AeroFile', ad_tfile);
 Matlab2FAST(adDataOut, fullfile(fst_dir, AD_file), fullfile(fst_dir, ad_tfile))
@@ -83,12 +85,12 @@ edDataOut= SetFASTPar(edDataOut, 'ShftTilt', 0);
 edDataOut= SetFASTPar(edDataOut, 'Precone(1)', 0);
 edDataOut= SetFASTPar(edDataOut, 'Precone(2)', 0);
 edDataOut= SetFASTPar(edDataOut, 'Precone(3)', 0);
-ed_tfile= [ED_file '.tmp'];
+ed_tfile= [ED_file '.' uid '.tmp'];
 ed_tpath= fullfile(fst_dir, ed_tfile);
 FST= SetFASTPar(FST, 'EDFile', ed_tfile);
 Matlab2FAST(edDataOut, fullfile(fst_dir, ED_file), ed_tpath)
 
-fst_tfile= [FST_file '.tmp'];
+fst_tfile= [FST_file '.' uid '.tmp'];
 Matlab2FAST(FST, FST_file, fst_tfile)
 c= onCleanup(@()delete_temp({ad_tpath, ed_tpath, fst_tfile}));
 

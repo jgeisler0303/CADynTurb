@@ -142,7 +142,10 @@ driver.Cases.Table(:, 10)= 1; % Frequency
 
 driver= SetFASTPar(driver, 'NumCases', size(driver.Cases.Table, 1));
 
-tdir= tempdir;
+% own folder per call, so that several MATLAB sessions can run side by side
+tdir= tempname;
+mkdir(tdir)
+c_tdir= onCleanup(@()rmdir(tdir, 's'));
 tfile= fullfile(tdir, 'aerodynAeroField.inp');
 Matlab2FAST(driver, 'ad_driver.inp', tfile, 2)
 
