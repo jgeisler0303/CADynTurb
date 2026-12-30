@@ -8,6 +8,7 @@ function B= compileENMPC_DISCON(out_dir, ocp_dir, ocp_name, ekf_dir, ekf_name, o
 % opts      optional struct
 %   .native    optimise for the processor of this computer (default true). false: runs on other computers too, but slower
 %   .dll_name  default 'DISCON_ENMPC.so'
+%   .include_dirs  cell array with further folders for header files that the estimator model includes
 %   .observer  for models with the inflow states vi_a and vi_b: struct with the CasADi functions
 %                .targets  enmpc_obs_targets(vwind, rotor speed, pitch, tower speed) -> (target values [2], rates [2])
 %                .inf_x0   enmpc_inf_x0(vwind, lambda, pitch_deg) -> start values [2]
@@ -15,8 +16,11 @@ function B= compileENMPC_DISCON(out_dir, ocp_dir, ocp_name, ekf_dir, ekf_name, o
 % B.dll     the DLL
 % B.tag     checksum of the generated code in the DLL. The DLL only accepts a parameter file with the same tag
 %           (collectENMPCParams), so that it cannot be used with the settings of another controller.
-o= struct('native', true, 'dll_name', 'DISCON_ENMPC.so', 'observer', []);
-if nargin > 5, for f= fieldnames(opts)', o.(f{1})= opts.(f{1}); end, end
+o= struct('native', true, 'dll_name', 'DISCON_ENMPC.so', 'include_dirs', {{}}, 'observer', []);
+if nargin > 5, for f= fieldnames(opts)'
+    if ~isfield(o, f{1}), error('compileENMPC_DISCON: unknown option "%s"', f{1}), end
+    o.(f{1})= opts.(f{1});
+end, end
 if ~isunix, error('compileENMPC_DISCON: Linux only'), end
 if ~isfolder(out_dir), mkdir(out_dir), end
 [~, a]= fileattrib(out_dir); out_dir= a.Name;
@@ -52,7 +56,7 @@ B.tag= checksum([c_src(:); files_in(gen, '.h')'; ekf_files(:)]);
 log_file= fullfile(out_dir, 'build.log');
 if isfile(log_file), delete(log_file), end
 inc= sprintf('-I"%s" ', gen, ekf_dir, fileparts(ekf_files{end}), sim_dir, fullfile(sim_dir, 'enmpc'), fullfile(root, '..', 'CADyn', 'src'), getenv('EIGEN3'), ...
-    fullfile(acados, 'include'), fullfile(acados, 'include', 'blasfeo', 'include'), fullfile(acados, 'include', 'hpipm', 'include'));
+    fullfile(acados, 'include'), fullfile(acados, 'include', 'blasfeo', 'include'), fullfile(acados, 'include', 'hpipm', 'include'), o.include_dirs{:});
 obj_dir= fullfile(out_dir, 'obj'); if ~isfolder(obj_dir), mkdir(obj_dir), end
 objs= cell(1, numel(c_src));
 for i= 1:numel(c_src)
