@@ -59,7 +59,7 @@ end
 
 function def= actuator_limits(def, s)
 def= ocpLimit(def, 'Tgen', [0 s.get('Tgen_max')]);
-def= ocpLimit(def, 'theta', [s.get('pitch_min') s.get('pitch_max_ocp')]);
+def= ocpLimit(def, 'theta', -[s.get('pitch_max_ocp') s.get('pitch_min')]);   % theta is negative towards feather
 def= ocpLimit(def, 'dTgen', [-1 1]*s.get('dTgen_max'));
 def= ocpLimit(def, 'dtheta', [-1 1]*s.get('dpitch_max'));
 end

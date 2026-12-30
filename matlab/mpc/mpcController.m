@@ -4,7 +4,7 @@ function ctrl= mpcController(solver, scaled_ocp, opts)
 % through the values and rates of the current and the next node of the OCP. DISCON_ENMPC.cpp works in the same way.
 %
 % The inputs of the OCP model must be turned into states (ocpInputsToStates), so that the OCP has the states Tgen, theta
-% (positive to feather), dTgen and dtheta. They are taken from the controller's own commands, all other states from the
+% (negative to feather), dTgen and dtheta. They are taken from the controller's own commands, all other states from the
 % measurements of the same name.
 %
 % opts: optional struct
@@ -47,7 +47,7 @@ ctrl.step= @(state, meas) step(state, meas, solver, scaled_ocp, o);
 end
 
 function s= start(meas, o)
-s= struct('k', 0, 'a', [meas.Tgen; mean(meas.pitch); 0; 0], 'sol', [], 'n_fail', 0, 'internal', o.internal_states, 'est', [], ...
+s= struct('k', 0, 'a', [meas.Tgen; -mean(meas.pitch); 0; 0], 'sol', [], 'n_fail', 0, 'internal', o.internal_states, 'est', [], ...
     't', [], 'v', [], 'int_v', []);
 if ~isempty(o.estimator), s.est= o.estimator.init(meas); end
 end
@@ -58,7 +58,7 @@ if ~isempty(o.estimator), [meas, s.est]= o.estimator.step(s.est, meas); end
 if isempty(s.t), s.int_v= 0; else, s.int_v(end+1)= s.int_v(end) + (meas.t - s.t(end))*(meas.vwind + s.v(end))/2; end
 s.t(end+1)= meas.t; s.v(end+1)= meas.vwind;
 
-cmd= struct('Tgen', s.a(1), 'pitch', s.a(2));
+cmd= struct('Tgen', s.a(1), 'pitch', -s.a(2));   % theta is negative towards feather
 info= [];
 if mod(s.k, o.n_sub) == 0
     [s, info]= solve(s, meas, solver, sc, o);

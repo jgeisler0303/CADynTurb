@@ -7,8 +7,9 @@ wind= @(t) 8 + 0.5*t;
 
 %% above rated: rated speed and power, all solutions converged
 o= struct('lambda_E', 0, 'log_trajectories', true);
-[x, L]= ocpTestClosedLoop(mpcController(solver, sc, o), g, @(t) 15, [0.2; 42000; 0.12; 0; 1.2], 20);
+[x, L]= ocpTestClosedLoop(mpcController(solver, sc, o), g, @(t) 15, [0.2; 42000; -0.12; 0; 1.2], 20);
 assert(abs(x(5, end) - 1.25) < 0.02 && abs(97*x(2, end)*x(5, end)/5.3e6 - 1) < 0.01, 'end: %g rad/s, %g Nm', x(5, end), x(2, end))
+assert(x(3, end) < -0.05, 'theta must be negative above rated')
 assert(numel(L) == 200 && all([L.status] == 0) && all([L.fallback] == 0), 'status %s', mat2str(unique([L.status])))
 assert(all(abs([L.vwind_mean] - 15) < 1e-9))
 
@@ -33,7 +34,7 @@ assert(all([L.vwind] == 7))
 %% a failed solution: the last good one is followed
 bad= solver_with_failure(solver, 3);
 c= mpcController(bad, sc, struct('lambda_E', 0, 'log_trajectories', true));
-[x, L]= ocpTestClosedLoop(c, g, @(t) 15, [0.2; 42000; 0.12; 0; 1.2], 0.5);
+[x, L]= ocpTestClosedLoop(c, g, @(t) 15, [0.2; 42000; -0.12; 0; 1.2], 0.5);
 assert(isequal([L.fallback], [0 0 1 0 0]))
 assert(max(abs(x(2:3, 31) - L(2).traj.x(2:3, 3))./[47400; 0.7]) < 1e-9)
 

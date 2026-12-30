@@ -16,7 +16,7 @@ B= compileENMPC_DISCON(fullfile(d, 'dll'), def.code_dir, def.name, ekf_dir, 'T1_
 ekf= struct('dir', ekf_dir, 'name', 'T1_est', 'param', param, 'Q0', diag([1e-6 1e-3 1e-6 1e-6]), 'R0', diag([1e-3 1e-3]), 'q_wind', 1e-3);
 set= struct('nlp_max_iter', 50, 'lambda_E', 0);
 write= @(P, name) writeModelParams(P, d, fieldnames(P), name);
-x0= [0.2; 42000; 0.12; 0; 1.2];
+x0= [0.2; 42000; -0.12; 0; 1.2];
 
 % closed loop for 20 s, its measurements for the tests without closed loop
 P= collectENMPCParams(B, sc, ekf, setfield(set, 'log_file', fullfile(d, 'run')));

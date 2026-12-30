@@ -5,7 +5,7 @@ clean= onCleanup(@() rmdir(code_dir, 's'));
 def= ocpModelDef(g, s, 'steady', code_dir);
 def= ocpEnergyCost(def, 'parameter', 'relative_wind');
 def= ocpLimit(def, 'Tgen', [0 47400]);
-def= ocpLimit(def, 'theta', [0 0.7]);
+def= ocpLimit(def, 'theta', [-0.7 0]);
 def= ocpLimit(def, 'phi_rot_d', [0.72 1.267]);
 def= ocpLimit(def, 'P_gen', [-inf 5.3e6]);
 [~, sc]= ocpBuild(def);
@@ -16,9 +16,9 @@ so= ocpSteadyOptimum(sc, p(8));
 assert(so.n_success > 0 && abs(so.x(5)*63/8 - 7.5) < 1e-2 && abs(so.x(3)) < 1e-6)
 assert(abs(so.x(4)) < 1e-8 && abs(so.cost + 1.225/2*pi*63^2*8^3*0.48/5.3e6) < 1e-3)
 
-%% above rated: rated power, pitch angle positive
+%% above rated: rated power, blades pitched towards feather (theta negative)
 so= ocpSteadyOptimum(sc, p(16));
-assert(abs(so.cost + 1) < 1e-5 && so.x(3) > 0.05)
+assert(abs(so.cost + 1) < 1e-5 && so.x(3) < -0.05)
 
 %% value of stored energy
 val= ocpStoredEnergyValue(sc, p(8), ocpSteadyOptimum(sc, p(8)));
@@ -41,7 +41,7 @@ assert(failed)
 [g2, s2, dir2]= ocpTestTurbine(true);
 clean2= onCleanup(@() rmdir(dir2, 's'));
 d2= ocpEnergyCost(ocpModelDef(g2, s2, 'steadysx', dir2), 0);
-d2= ocpLimit(ocpLimit(ocpLimit(d2, 'Tgen', [0 47400]), 'theta', [0 0.7]), 'phi_rot_d', [0.72 1.267]);
+d2= ocpLimit(ocpLimit(ocpLimit(d2, 'Tgen', [0 47400]), 'theta', [-0.7 0]), 'phi_rot_d', [0.72 1.267]);
 [~, sc2]= ocpBuild(d2);
 so= ocpSteadyOptimum(sc2, g2.p_values);
 val= ocpStoredEnergyValue(sc2, g2.p_values, so);

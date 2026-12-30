@@ -1,6 +1,7 @@
 function [g, s, code_dir]= ocpTestTurbine(use_sx)
 % Small wind turbine model for the tests of the OCP functions, in the form of genAcadosModel and written by hand: tower
-% (one mode), rotor, torque and pitch as states and their rates as inputs. The numbers are similar to the 5 MW turbine.
+% (one mode), rotor, torque and pitch as states and their rates as inputs. theta is negative towards
+% feather. The numbers are similar to the 5 MW turbine.
 import casadi.*
 if nargin < 1, use_sx= false; end
 if use_sx, sym= @SX.sym; else, sym= @MX.sym; end
@@ -17,7 +18,7 @@ g.u_names= {'dTgen', 'dtheta'};
 x= sym('x', 5); xd= sym('xdot', 5); u= sym('u', 2); p= sym('p', 4);
 g.parameter_names= {'vwind'; 'rho'; 'Arot'; 'Rrot'};
 v= p(1) - x(4);
-lam= x(5)*p(4)/v; pitch_deg= x(3)*180/pi;
+lam= x(5)*p(4)/v; pitch_deg= -x(3)*180/pi;
 cp= aeroCoeff(prm.aero, lam, pitch_deg);
 Trot= p(2)/2*p(3)*v^3*cp/x(5);
 Fthrust= p(2)/2*p(3)*v^2*0.8*exp(-pitch_deg/20);

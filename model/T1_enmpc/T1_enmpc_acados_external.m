@@ -1,8 +1,8 @@
 % Aerodynamics of the MPC model T1_enmpc, executed inside the generated T1_enmpc_acados(param): rotor torque and thrust in the
 % wind relative to the moving tower top. param.aero, param.aero_ct: power and thrust coefficient, see aeroCoeff.
-% theta is positive towards feather.
+% theta is negative towards feather, pitch_deg positive.
 
-pitch_deg= theta*180/pi;
+pitch_deg= -theta*180/pi;
 vwind_eff= vwind - tow_fa_d;
 lam= phi_rot_d*Rrot/vwind_eff;
 

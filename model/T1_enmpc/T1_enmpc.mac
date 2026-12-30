@@ -38,8 +38,7 @@ BodyRef[3]: 2;
 TrefG[3]:  Tdisp(HubCM+OverHang-NacCMxn, -NacCMyn, Twr2Shft-NacCMzn).Trotx(phi_rot);
 
 /* 4,5,6 Blades; rigid, inertia about the blade CoG (parallel-axis shift of the SID inertia about the
-   rotor centre). theta is positive towards feather here, see T1_enmpc_acados_external.m; the rotation
-   sense does not matter for the symmetric inertia */
+   rotor centre). theta is negative towards feather, as in the other models */
 load(filename_merge(load_pathname, "bd_sid.mac"));
 
 mass[4]: blade_mass;
