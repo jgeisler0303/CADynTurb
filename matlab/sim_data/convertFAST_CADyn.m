@@ -103,6 +103,7 @@ if isa(varargin{1}, 'tscollection')
     try y(out_bld_edg_acc_idx, :)= d_in.Spn1ALyb1.Data; catch, end
     try y(out_bld_flp_mom_idx, :)= d_in.RootMyb.Data*1000; catch, end
     try y(out_bld_edg_mom_idx, :)= d_in.RootMxb.Data*1000; catch, end
+    try y(out_tow_bot_fa_mom_idx, :)= d_in.TwrBsMyt.Data*1000; catch, end
 
     x0_est= zeros(nx, 1);
 %     try x0_est(vwind_idx)= d_in.Wind1VelX.Data(1); catch, end
@@ -232,6 +233,16 @@ else
     try d_out= add_timeseries(d_out, 'RootMxb2', 'kNm', y(out_bld2_edg_mom_idx, :)/1000); catch, end
     try d_out= add_timeseries(d_out, 'RootMyb3', 'kNm', y(out_bld3_flp_mom_idx, :)/1000); catch, end
     try d_out= add_timeseries(d_out, 'RootMxb3', 'kNm', y(out_bld3_edg_mom_idx, :)/1000); catch, end
+    try d_out= add_timeseries(d_out, 'TwrBsMyt', 'kNm', y(out_tow_bot_fa_mom_idx, :)/1000); catch, end
+    if ismember('HSShftV', gettimeseriesnames(d_out))
+        d_out= add_timeseries(d_out, 'GenSpeed', 'rpm', d_out.HSShftV.Data);
+    elseif exist('phi_rot_d_idx', 'var') && isfield(param, 'GBRatio')   % rigid drivetrain
+        d_out= add_timeseries(d_out, 'GenSpeed', 'rpm', x(phi_rot_d_idx, :)*param.GBRatio*30.0/pi);
+    end
+    % electrical power as in OpenFAST; the models do not know the efficiency, so it must be added to param
+    if isfield(param, 'GenEff') && all(ismember({'GenSpeed', 'GenTq'}, gettimeseriesnames(d_out)))
+        d_out= add_timeseries(d_out, 'GenPwr', 'kW', d_out.GenTq.Data.*d_out.GenSpeed.Data*pi/30*param.GenEff);
+    end
     try d_out= add_timeseries(d_out, 'y', '-', y); catch, end
     if ode1
         try d_out= add_timeseries(d_out, 'x', '-', x); catch, end
