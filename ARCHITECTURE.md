@@ -40,7 +40,7 @@ Language mix: MATLAB (orchestration), Maxima (symbolic EOM), C++17 + Eigen (solv
 - `_est` – estimator model: `vwind` becomes a state driven by input `dvwind` (random walk); compiled additionally into an EKF mex. Needs `<NAME>_ekf_config.m` (estimated states, bounds, output idx).
 - `_opt` – OCP model for acados MPC: `Tgen`, `theta` become states, inputs are their rates.
 
-Current variants: `T0_est, T1, T1_est, T1_opt, T1B1cG, T1B1cG_est, T1B1i, T1B1i_est, T2B1i1cG, T2B2cG, T2B2cG_est`. Start with `T1`.
+Current variants: `T0_est, T1, T1_est, T1_opt, T1B1cG, T1B1cG_est, T1B1i, T1B1i_est, T2B1i1cG, T2B2cG, T2B2cG_est`. Start with `T1`. `T1_enmpc` is different: a model predictive controller built from the general functions in `matlab/ocp` and `matlab/mpc` (`T1_enmpc_settings` all design numbers, `T1_enmpc_ocp` the optimal control problem, `T1_enmpc_aero` aerodynamic coefficients).
 
 ## Core pipeline
 

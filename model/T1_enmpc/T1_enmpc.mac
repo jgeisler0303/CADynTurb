@@ -1,0 +1,84 @@
+/* Model T1 (tower fore-aft and rotor) for the MPC: torque and pitch are states, their rates are the inputs */
+title: "Tower fore-aft and rotor for model predictive control";
+
+SIMPLIFY: 1;
+SMALL_ELAST: 1;
+WITH_LINEAR: 1;
+WITH_ACCELERATIONS: 0;
+STATES: [tow_fa, phi_rot, Tgen, theta];
+INPUTS: [dTgen, dtheta];
+OUTPUTS: [gen_speed, tow_fa_acc, tow_bot_fa_mom];
+EXTERNAL: [pitch_deg(), lam(), cp(tow_fa_d, phi_rot_d, vwind, theta), ct(tow_fa_d, phi_rot_d, vwind, theta), Trot(tow_fa_d, phi_rot_d, vwind, theta), Fthrust(tow_fa_d, phi_rot_d, vwind, theta)];
+EXT_PARAM: [vwind, rho, Rrot, Arot];
+F_EXT: [Tgen_d-dTgen, theta_d-dtheta];
+
+gravity: [0, 0, -g];
+
+/* 1 Tower; it stands on a virtual base rotation z[1] about y (held at 0): its constraint moment
+   is the tower-base fore-aft moment by force summation (as model/T2B1i1cG, ElastoDyn TwrBsMyt) */
+load(filename_merge(load_pathname, "tw_sid.mac"));
+elastic_dof[1]: [tow_fa];
+ebody[1]: tower;
+T0G[1]: Troty(z[1]);
+
+/* 2 Nacelle */
+mass[2]: NacMass;
+Ixx[2]: NacXIner;
+Iyy[2]: NacYIner;
+Izz[2]: NacZIner;
+BodyRef[2]: 1;
+TrefG[2]: Telast(1, 1).Tdisp(NacCMxn, NacCMyn, NacCMzn);
+
+/* 3 Hub */
+mass[3]: HubMass;
+Ixx[3]: HubIner;
+Iyy[3]: HubIner;
+Izz[3]: HubIner;
+BodyRef[3]: 2;
+TrefG[3]:  Tdisp(HubCM+OverHang-NacCMxn, -NacCMyn, Twr2Shft-NacCMzn).Trotx(phi_rot);
+
+/* 4,5,6 Blades; rigid, inertia about the blade CoG (parallel-axis shift of the SID inertia about the
+   rotor centre). theta is positive towards feather here, see T1_enmpc_acados_external.m; the rotation
+   sense does not matter for the symmetric inertia */
+load(filename_merge(load_pathname, "bd_sid.mac"));
+
+mass[4]: blade_mass;
+Ixx[4]: blade_I0_1_1 - blade_md0_3_1^2/blade_mass;
+Iyy[4]: blade_I0_2_2 - blade_md0_3_1^2/blade_mass;
+Izz[4]: blade_I0_3_3;
+BodyRef[4]: 3;
+TrefG[4]:  Tdisp(-HubCM, 0, 0).Trotz(theta).Tdisp(0, 0, blade_md0_3_1/blade_mass);
+
+mass[5]: blade_mass;
+Ixx[5]: blade_I0_1_1 - blade_md0_3_1^2/blade_mass;
+Iyy[5]: blade_I0_2_2 - blade_md0_3_1^2/blade_mass;
+Izz[5]: blade_I0_3_3;
+BodyRef[5]: 3;
+TrefG[5]:  Tdisp(-HubCM, 0, 0).Trotx(%pi/3*2).Trotz(theta).Tdisp(0, 0, blade_md0_3_1/blade_mass);
+
+mass[6]: blade_mass;
+Ixx[6]: blade_I0_1_1 - blade_md0_3_1^2/blade_mass;
+Iyy[6]: blade_I0_2_2 - blade_md0_3_1^2/blade_mass;
+Izz[6]: blade_I0_3_3;
+BodyRef[6]: 3;
+TrefG[6]:  Tdisp(-HubCM, 0, 0).Trotx(%pi/3*4).Trotz(theta).Tdisp(0, 0, blade_md0_3_1/blade_mass);
+
+/* 7 Generator */
+BodyRef[7]: 2;
+mass[7]: 0;
+Ixx[7]: GenIner;
+Iyy[7]: 0;
+Izz[7]: 0;
+TrefG[7]:  Trotx(phi_rot*GBRatio);
+
+
+appliedForces():= (
+    appliedF[3]: matrix([Fthrust], [0], [0]),
+    appliedM[3]: matrix([Trot], [0], [0]),
+    appliedM[7]: matrix([-Tgen], [0], [0]),
+    done
+);
+
+modelOutputs(sys):= (
+    [phi_rot_d*GBRatio, tow_fa_dd, sys@constraints[1]]
+);
