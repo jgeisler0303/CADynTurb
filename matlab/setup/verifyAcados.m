@@ -19,8 +19,8 @@ if exist(acados_dir, 'dir')
     [res, msg] = system('git -c gpg.program= --no-pager tag --points-at HEAD');
     cd(old_dir)
     msg = strtrim(msg);
-    if res ~= 0 || ~strcmp(msg, 'v0.5.3')
-        warning('It seems you already have acados installed but not version/tag v0.5.3. It is strongly recommended to delete your acados and let this script automatically reinstall the correct version.')
+    if res ~= 0 || ~strcmp(msg, 'v0.6.0')
+        warning('It seems you already have acados installed but not version/tag v0.6.0. It is strongly recommended to delete your acados and let this script automatically reinstall the correct version.')
     end
 else
     correct = false;

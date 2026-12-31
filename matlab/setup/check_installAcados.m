@@ -24,7 +24,7 @@ if isempty(acados_dir)
             % The matlab git functions fail to clone with submodules (an error results)
             system('git clone https://github.com/acados/acados.git');
             cd(fullfile(CADynTurb_dir, '..', 'acados'))
-            system('git checkout v0.5.3');
+            system('git checkout v0.6.0');
             system('git submodule update --recursive --init');
             cd(old_dir)
             fprintf('Done.\n')
