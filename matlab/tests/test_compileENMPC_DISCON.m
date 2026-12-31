@@ -36,12 +36,13 @@ A= result('a.csv');
 
 %% closed loop: all solutions converged, speed and power near rated
 assert(numel(L.t) == 200 && all(L.status == 0 & ~L.fallback) && numel(calls.t) == 2000, 'status %s', mat2str(unique(L.status)))
-assert(abs(x(5, end) - 1.25) < 0.05 && abs(97*x(2, end)*x(5, end)/5.3e6 - 1) < 0.05, 'end: %g rad/s, %g Nm', x(5, end), x(2, end))
+om= x(g.idx.phi_rot_d, end); Tgen= x(g.idx.Tgen, end);
+assert(abs(om - 1.25) < 0.05 && abs(97*Tgen*om/5.3e6 - 1) < 0.05, 'end: %g rad/s, %g Nm', om, Tgen)
 assert(all(L.vwind > 5 & L.vwind < 25) && L.vwind(1) == 15, 'the filter starts with the measured wind')
-assert(max(abs(L.x0(5, :) - x(5, 1:10:2000))) < 0.02, 'rotor speed of the filter')
+assert(max(abs(L.x0(g.idx.phi_rot_d, :) - x(g.idx.phi_rot_d, 1:10:2000))) < 0.02, 'rotor speed of the filter')
 
 %% mpcController gives the same commands with the same states
-est= struct('init', @(m) 0, 'step', @(s, m) logged(s, m, L));
+est= struct('init', @(m) 0, 'step', @(s, m) logged(s, m, L, g.idx));
 c= mpcController(solver, sc, struct('lambda_E', 0, 'estimator', est));
 s= c.init(M(1)); cmd= zeros(2, 500);
 for k= 1:500, [u, s]= c.step(s, M(k)); cmd(:, k)= [u.Tgen; u.pitch]; end
@@ -104,10 +105,11 @@ assert(isfile(B2.dll) && ~strcmp(B2.tag, B.tag) && B2.tag(1) == 't')
 assert(st == 0, '%s', txt)
 
 %% help function
-function [m, s]= logged(s, m, L)
+function [m, s]= logged(s, m, L, idx)
 % the states of the DLL's filter
 i= round(m.t/0.1) + 1;
 if abs(m.t - L.t(min(i, end))) < 1e-6
-    m.tow_fa= L.x0(1, i); m.tow_fa_d= L.x0(4, i); m.phi_rot_d= L.x0(5, i); m.vwind= L.vwind(i);
+    for n= {'tow_fa', 'tow_fa_d', 'phi_rot_d'}, m.(n{1})= L.x0(idx.(n{1}), i); end
+    m.vwind= L.vwind(i);
 end
 end

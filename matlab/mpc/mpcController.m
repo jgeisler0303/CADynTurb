@@ -33,8 +33,7 @@ if nargin > 2
         o.(f{1})= opts.(f{1});
     end
 end
-[has, o.i_act]= ismember({'Tgen', 'theta', 'dTgen', 'dtheta'}, scaled_ocp.x_names);
-if ~all(has), error('mpcController: the OCP needs the states Tgen, theta, dTgen and dtheta, see ocpInputsToStates'), end
+if ~all(ismember({'Tgen', 'theta', 'dTgen', 'dtheta'}, scaled_ocp.x_names)), error('mpcController: the OCP needs the states Tgen, theta, dTgen and dtheta, see ocpInputsToStates'), end
 o.dt_mpc= scaled_ocp.time_steps(1);
 o.n_sub= round(o.dt_mpc/o.dt);
 if abs(o.n_sub*o.dt - o.dt_mpc) > 1e-9*o.dt_mpc, error('mpcController: the time step of the OCP (%g s) is not a multiple of %g s', o.dt_mpc, o.dt), end
@@ -47,7 +46,9 @@ ctrl.step= @(state, meas) step(state, meas, solver, scaled_ocp, o);
 end
 
 function s= start(meas, o)
-s= struct('k', 0, 'a', [meas.Tgen; -mean(meas.pitch); 0; 0], 'sol', [], 'n_fail', 0, 'internal', o.internal_states, 'est', [], ...
+% a: present position and rate of torque and pitch, theta is negative towards feather
+a= struct('Tgen', meas.Tgen, 'theta', -mean(meas.pitch), 'dTgen', 0, 'dtheta', 0);
+s= struct('k', 0, 'a', a, 'a_start', a, 'a_next', a, 'sol', [], 'n_fail', 0, 'internal', o.internal_states, 'est', [], ...
     't', [], 'v', [], 'int_v', []);
 if ~isempty(o.estimator), s.est= o.estimator.init(meas); end
 end
@@ -58,7 +59,7 @@ if ~isempty(o.estimator), [meas, s.est]= o.estimator.step(s.est, meas); end
 if isempty(s.t), s.int_v= 0; else, s.int_v(end+1)= s.int_v(end) + (meas.t - s.t(end))*(meas.vwind + s.v(end))/2; end
 s.t(end+1)= meas.t; s.v(end+1)= meas.vwind;
 
-cmd= struct('Tgen', s.a(1), 'pitch', -s.a(2));   % theta is negative towards feather
+cmd= struct('Tgen', s.a.Tgen, 'pitch', -s.a.theta);
 info= [];
 if mod(s.k, o.n_sub) == 0
     [s, info]= solve(s, meas, solver, sc, o);
@@ -71,8 +72,8 @@ end
 function [s, info]= solve(s, meas, solver, sc, o)
 x0= zeros(numel(sc.x_names), 1);
 for i= 1:numel(x0)
-    n= sc.x_names{i}; j= find(o.i_act == i);
-    if ~isempty(j), x0(i)= s.a(j);
+    n= sc.x_names{i};
+    if isfield(s.a, n), x0(i)= s.a.(n);
     elseif isfield(s.internal, n), x0(i)= s.internal.(n);
     elseif isfield(meas, n), x0(i)= meas.(n);
     else, error('mpcController: no measurement for the state "%s"', n)
@@ -106,7 +107,7 @@ else
     s.n_fail= s.n_fail + 1;
 end
 x_next= s.sol.x(:, min(s.n_fail + 2, end));
-s.a_next= x_next(o.i_act);
+for f= fieldnames(s.a)', s.a_next.(f{1})= x_next(strcmp(sc.x_names, f{1})); end
 for f= fieldnames(s.internal)', s.internal.(f{1})= x_next(strcmp(sc.x_names, f{1})); end
 if o.log_trajectories, info.traj= struct('t', meas.t + sc.t, 'x', tr.x, 'u', tr.u); end
 end
@@ -118,10 +119,13 @@ m= (s.int_v(end) - interp1(s.t, s.int_v, t0))/(s.t(end) - t0);
 end
 
 function a= interpolate(a0, a1, T, t)
-% cubic polynomial through values and rates at 0 and T: values (1:2) and rates (3:4) at t
+% torque and pitch at the time t: cubic polynomial through their values and rates at 0 (a0) and T (a1)
 x= t/T;
 h= [2*x^3 - 3*x^2 + 1, T*(x^3 - 2*x^2 + x), -2*x^3 + 3*x^2, T*(x^3 - x^2)];
 dh= [(6*x^2 - 6*x)/T, 3*x^2 - 4*x + 1, (-6*x^2 + 6*x)/T, 3*x^2 - 2*x];
-C= [a0(1:2) a0(3:4) a1(1:2) a1(3:4)];
-a= [C*h'; C*dh'];
+for n= {'Tgen', 'theta'}
+    v= n{1}; r= ['d' v];
+    c= [a0.(v) a0.(r) a1.(v) a1.(r)];
+    a.(v)= c*h'; a.(r)= c*dh';
+end
 end
