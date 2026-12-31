@@ -17,6 +17,7 @@ gen_dir= fullfile(model_dir, 'generated_tracking_ocp');
 
 sim_model_name = 'T1B1cG';
 sim_model_path= fullfile(model_dir, '..', sim_model_name, 'generated');
+[~, ~]= mkdir(sim_model_path); % on the first run it does not exist yet
 addpath(sim_model_path)
 
 files_to_generate= {'model_indices.m', 'model_parameters.m', '_acados.m', '_param.hpp'};

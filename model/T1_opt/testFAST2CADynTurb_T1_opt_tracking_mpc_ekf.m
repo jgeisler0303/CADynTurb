@@ -19,10 +19,12 @@ files_to_generate= {'model_indices.m', 'model_parameters.m', '_acados.m', '_para
 
 sim_model_name = 'T1';
 sim_model_path= fullfile(model_dir, '..', sim_model_name, 'generated');
+[~, ~]= mkdir(sim_model_path); % on the first run it does not exist yet
 addpath(sim_model_path)
 
 ekf_model_name = 'T1_est';
 ekf_model_path= fullfile(model_dir, '..', ekf_model_name, 'generated');
+[~, ~]= mkdir(ekf_model_path); % on the first run it does not exist yet
 addpath(ekf_model_path)
 
 if ~exist('TEST_MODE', 'var') || ~TEST_MODE; return; end
