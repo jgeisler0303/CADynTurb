@@ -40,7 +40,7 @@ int main(void) {
         printf("%s\n", DISCON.getMessage().c_str());
     
     
-    FAST_Parameters p("/home/jgeisler/Projekte/Research/CADynTurb/5MW_Baseline/NRELOffshrBsline5MW_Onshore_ServoDyn.dat");
+    FAST_Parameters p("../5MW_Baseline/NRELOffshrBsline5MW_Onshore_ServoDyn.dat");
     std::cout << p;
     
     exit(EXIT_SUCCESS);

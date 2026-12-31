@@ -49,6 +49,7 @@ cd(old_dir)
 kpis= @(d) computeControlKPIs(d, 'GB', s.get('GBRatio'), 'dTgen_max', s.get('dTgen_max'), 'dpitch_max_deg', s.get('dpitch_max')*180/pi);
 disp(struct2table([kpis(d_exact) kpis(d_ekf)], 'RowNames', {'exact states', 'Kalman filter'}))
 disp(struct2table([computeMPCKPIs(log_exact, d_exact) computeMPCKPIs(log_ekf, d_ekf)], 'RowNames', {'exact states', 'Kalman filter'}))
+figure
 plot_timeseries_cmp(d_exact, d_ekf, {'RAWS', 'BlPitchC', 'LSSTipVxa', 'GenTq', 'GenPwr', 'Q_TFA1'}, [], 'exact states', 'Kalman filter');
 
 %% Estimated wind speed, and one predicted trajectory

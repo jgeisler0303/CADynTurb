@@ -6,7 +6,7 @@ function Y= dynInflowReplayRun(D, defs, ladder, fst_ad)
 % ladder  cell of aerodynSim option structs (e.g. BEMT, +DBEMT, +UA, +geometry); may be empty
 % fst_ad  OpenFAST main input whose AeroDyn/ElastoDyn files the ladder uses (only read)
 %
-% Y       .t, .Q_of, .F_of, .Q/.F (one column per model), .Q_ad/.F_ad (one column per rung)
+% Y       .t, .Q_of, .F_of, .Q/.F (one column per model), .Q_ad/.F_ad (one column per entry of ladder)
 R_tip= defs{1}.Q.R;
 pq= 0.5*D.rho*pi*R_tip^3*D.V.^2; pt= 0.5*D.rho*pi*R_tip^2*D.V.^2;
 Y= struct('t', D.t, 'Q_of', D.Q, 'F_of', D.F);

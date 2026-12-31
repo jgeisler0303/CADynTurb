@@ -1,5 +1,9 @@
 function check_installCMake(CADynTurb_dir)
-[res, ~] = system('cmake --version');
+if ispc
+    [res, ~] = system('cmake --version');
+else
+    [res, ~] = system('env -u LD_LIBRARY_PATH cmake --version'); % MATLAB's own libraries break the system's cmake
+end
 if res~=0
     tf_install = askYesNo('You need to install cmake. Do you want to do that automatically?', true);
     if tf_install
