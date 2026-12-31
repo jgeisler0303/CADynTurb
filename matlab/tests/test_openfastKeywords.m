@@ -30,6 +30,15 @@ C= readcell(fullfile(repo, 'ref_sim', 'OutListParameters.xlsx'), 'Sheet', 'Inflo
 i= cellfun(@(x) isequal(x, 'x'), C(:, 1));
 assert(isequal(C(i, 2)', {'Wind1VelX', 'Wind1VelY', 'Wind1VelZ', 'WindDiskVelX'}))
 
+%% AeroDyn's air density "default" is the one of the main file
+t= fullfile(d, 'rho', '5MW_Baseline'); mkdir(t), copyfile(fullfile(repo, '5MW_Baseline'), t)
+AD= FAST2Matlab(fullfile(t, 'NRELOffshrBsline5MW_Onshore_AeroDyn.dat'));
+AD= setExistingFASTPar(AD, 'AirDens', '"default"');
+evalc('Matlab2FAST(AD, fullfile(repo, ''5MW_Baseline'', ''NRELOffshrBsline5MW_Onshore_AeroDyn.dat''), fullfile(t, ''NRELOffshrBsline5MW_Onshore_AeroDyn.dat''))');
+main= FAST2Matlab(fullfile(t, '5MW_Land_DLL_WTurb.fst'));
+data= loadAeroData(fullfile(t, '5MW_Land_DLL_WTurb.fst'));
+assert(data.rho == GetFASTPar(main, 'AirDens') && data.rho > 1.1)
+
 function f= copy_config(repo, d, name)
 s= fullfile(d, erase(name, '.xlsx')); mkdir(fullfile(s, 'ref_sim')), copyfile(fullfile(repo, '5MW_Baseline'), fullfile(s, '5MW_Baseline'))
 copyfile(fullfile(repo, '5MW_Baseline'), fullfile(s, 'ref_sim', '5MW_Baseline'))
