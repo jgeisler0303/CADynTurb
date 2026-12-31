@@ -1,4 +1,4 @@
-// g++ -rdynamic -DBOOST_ALL_NO_LIB -DBOOST_ATOMIC_DYN_LINK -DBOOST_RANDOM_DYN_LINK -DBOOST_SYSTEM_DYN_LINK -DBOOST_TEST_DYN_LINK -DBOOST_THREAD_DYN_LINK -DNDEBUG -D_WEBSOCKETPP_CPP11_STL_ -g -std=c++17 -I. -I.. -Igen -I../../../CADyn/src -I../../../websocketpp turbine_T2B2cG_aero_server.cpp -ldl -o turbine_T2B2cG_aero_server -lpthread -lrt
+// g++ -rdynamic -DBOOST_ALL_NO_LIB -DBOOST_ATOMIC_DYN_LINK -DBOOST_RANDOM_DYN_LINK -DBOOST_SYSTEM_DYN_LINK -DBOOST_TEST_DYN_LINK -DBOOST_THREAD_DYN_LINK -DNDEBUG -D_WEBSOCKETPP_CPP11_STL_ -g -std=c++17 -I. -I.. -Igen -I../../external/CADyn/src -I../../../websocketpp turbine_T2B2cG_aero_server.cpp -ldl -o turbine_T2B2cG_aero_server -lpthread -lrt
 
 #include <fstream>
 #include <set>

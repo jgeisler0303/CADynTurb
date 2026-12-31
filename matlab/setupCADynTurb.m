@@ -18,6 +18,7 @@ if any(CADynTurb_dir>127) || any(CADynTurb_dir==' ')
     error('The path of your CADynTurb installation contains ASCII characters >127 or spaces. This is currently not supported.')
 end
 
+addpath(fullfile(CADynTurb_dir, 'matlab'))
 addpath(fullfile(CADynTurb_dir, 'matlab', 'setup'))
 
 %% Try to load the environment variables to determine which ones are missing
@@ -27,24 +28,25 @@ catch e
 end
 
 checkMatlabLib
+check_installGit(CADynTurb_dir)
 check_installRepositories(CADynTurb_dir)
 check_installMaxima(CADynTurb_dir)
 check_installCompiler(CADynTurb_dir)
 check_installAeroDyn_Driver(CADynTurb_dir)
 check_installEigen3(CADynTurb_dir)
+if isempty(getenv('ACADOS_INSTALL_DIR')) && isfolder(externalDir('acados', 'lib')) % submodule already built
+    setenv('ACADOS_INSTALL_DIR', externalDir('acados'))
+end
 if acados_wanted
-    check_installGit(CADynTurb_dir)
     check_installAcados(CADynTurb_dir)
 end
 
-%% Paths must be set before we can use AMPoWS
-addpath(fileparts(mfilename("fullpath")))
 %% reload the now hopefully complete environment variables
 try
     my_configCADynTurb
 catch e
 end
-setenv('cagem_path', fullfile(CADynTurb_dir, '../CADyn/gen/cagem.mac'))
+setenv('cagem_path', externalDir('CADyn', 'gen', 'cagem.mac'))
 mc = mex.getCompilerConfigurations('C++', 'Selected');
 setenv('CPP', mc.Details.CompilerExecutable)
 set_path

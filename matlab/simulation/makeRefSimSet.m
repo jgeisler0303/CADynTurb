@@ -97,7 +97,7 @@ c = onCleanup(@() fclose(fid));
 fprintf(fid, 'created: %s\n', char(datetime('now', 'Format', 'yyyy-MM-dd HH:mm:ss')));
 fprintf(fid, 'config source: %s\n', repoRelative(config_xlsx));
 fprintf(fid, 'CADynTurb: %s\n', gitDescribe(cdt_dir));
-fprintf(fid, 'AMPoWS: %s\n', gitDescribe(fullfile(cdt_dir, '..', 'AMPoWS')));
+fprintf(fid, 'AMPoWS: %s\n', gitDescribe(externalDir('AMPoWS')));
 fprintf(fid, 'OpenFAST: %s\n', toolVersion(openfast_exe, 'OpenFAST-v'));
 fprintf(fid, 'TurbSim: %s\n', toolVersion(turbsim_exe, 'TurbSim'));
 fprintf(fid, 'DISCON.dll sha256: %s\n', sha256(discon));

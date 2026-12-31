@@ -5,24 +5,26 @@ if ~exist('win_on_linux', 'var')
 end
 
 base_dir= fileparts(mfilename('fullpath'));
+cadyn_src= newestFile(externalDir('CADyn', 'src'));   % everything is compiled again after a change of CADyn
 
 old_dir= pwd;
 cleanupObj = onCleanup(@()cd(old_dir));
 cd(gen_dir)
 
-includes= ['-I' fullfile(fileparts(getenv('cagem_path')), '../src') ' -I' gen_dir ' -I' fullfile(base_dir, '../../simulator') ' -I' getenv('EIGEN3')];
+includes= ['-I' externalDir('CADyn', 'src') ' -I' gen_dir ' -I' fullfile(base_dir, '../../simulator') ' -I' getenv('EIGEN3')];
 if any(strcmp(files_to_generate, '_direct.hpp'))
     fprintf('Newmark beta Form\n')
     dependencies= {
         [model_name '_direct.hpp']
         [model_name '_param.hpp']
+        cadyn_src
         };
 
     % compile stand alone simulator
     compileStandalone( ...
         fullfile(gen_dir, ['sim_' model_name]), ...
         model_name, includes, ...
-        [dependencies; {fullfile(fileparts(getenv('cagem_path')), '../src/NewmarkBeta.hpp')}], ...
+        dependencies, ...
         fullfile(base_dir, '../../simulator/standalone_simulator.cpp'), ...
         win_on_linux)
 
@@ -31,8 +33,8 @@ if any(strcmp(files_to_generate, '_direct.hpp'))
         [model_name '_mex'], ...
         model_name, ...
         fullfile(base_dir, '../../simulator'), ...
-        [dependencies; {fullfile(fileparts(getenv('cagem_path')), '../src/NewmarkBeta.hpp')}], ...
-        fullfile(fileparts(getenv('cagem_path')), '../src/CADyn_mex.cpp'))
+        dependencies, ...
+        externalDir('CADyn', 'src', 'CADyn_mex.cpp'))
 
     % compile EKF
     if endsWith(model_name, '_est')
@@ -45,13 +47,14 @@ if any(strcmp(files_to_generate, '_ode1.hpp'))
     dependencies= {
         [model_name '_ode1.hpp']
         [model_name '_param.hpp']
+        cadyn_src
         };
 
     % compile stand alone simulator
     compileStandalone( ...
         fullfile(gen_dir, ['sim_' model_name '_RK1']), ...
         model_name, includes, ...
-        [dependencies; {fullfile(fileparts(getenv('cagem_path')), '../src/RK1condensed.hpp')}], ...
+        dependencies, ...
         fullfile(base_dir, '../../simulator/standalone_simulator_RK1.cpp'), ...
         win_on_linux)
 
@@ -60,8 +63,8 @@ if any(strcmp(files_to_generate, '_ode1.hpp'))
         [model_name '_RK1_mex'], ...
         model_name, ...
         fullfile(base_dir, '../../simulator'), ...
-        [dependencies; {fullfile(fileparts(getenv('cagem_path')), '../src/RK1condensed.hpp')}], ...
-        fullfile(fileparts(getenv('cagem_path')), '../src/CADyn_RK1condensed_mex.cpp'))
+        dependencies, ...
+        externalDir('CADyn', 'src', 'CADyn_RK1condensed_mex.cpp'))
 
     % compile EKF
     if endsWith(model_name, '_est')
@@ -74,13 +77,14 @@ if any(strcmp(files_to_generate, '_descriptor_form.hpp'))
     dependencies= {
         [model_name '_descriptor_form.hpp']
         [model_name '_param.hpp']
+        cadyn_src
         };
     compileMexSimulator( ...
         [model_name '_descriptor_mex'], ...
         model_name, ...
         fullfile(base_dir, '../../simulator'), ...
         dependencies, ...
-        fullfile(fileparts(getenv('cagem_path')), '../src/CADyn_descriptor_mex.cpp'))
+        externalDir('CADyn', 'src', 'CADyn_descriptor_mex.cpp'))
 end
 end
 
@@ -111,7 +115,7 @@ end
 
 function compileMexEKF(model_name, model_dir, gen_dir, dependencies, base_dir)
 if endsWith(model_name, '_RK1')
-    mex_cpp = fullfile(base_dir, '../../../CADyn/src/CADynEKF_RK1_mex.cpp');
+    mex_cpp = externalDir('CADyn', 'src', 'CADynEKF_RK1_mex.cpp');
 else
     mex_cpp = fullfile(gen_dir, [model_name '_ekf_mex.cpp']);
 end

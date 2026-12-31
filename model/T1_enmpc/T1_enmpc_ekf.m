@@ -28,7 +28,7 @@ param.thetaMin= theta(1); param.thetaMax= theta(end); param.thetaStep= 0.5;
 
 mac= fullfile(model_dir, [name '.mac']); files= {'_direct.hpp', '_param.hpp', 'model_indices.m', 'model_parameters.m'};
 targets= fullfile(gen_dir, {[name '_direct.hpp'], [name '_param.hpp'], 'model_indices.m', 'model_parameters.m'});
-if any(cellfun(@(f) recompile(f, {mac, fullfile(out_dir, 'params.mat')}), targets))
+if any(cellfun(@(f) recompile(f, {mac, fullfile(out_dir, 'params.mat'), newestFile(externalDir('CADyn', 'gen'))}), targets))
     for f= targets, if isfile(f{1}), delete(f{1}), end, end   % genCode keeps existing files
     P= load(fullfile(out_dir, 'params.mat'), 'tw_sid', 'bd_sid');
     genCode(mac, gen_dir, files, param, P.tw_sid, P.bd_sid, [0 1]);

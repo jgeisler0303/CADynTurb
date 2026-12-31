@@ -45,7 +45,7 @@ writelines(["#include """ + name + "_descriptor_form.hpp"""
     "    for(int i= 0; i<m.nbrdof; i++) if(m.state_name[i]==""phi_rot"") printf(""M %.12e\n"", m.M(i, i));"
     "}"], src)
 exe= fullfile(d, 'mass_matrix');
-[st, out]= system(sprintf('"%s" -std=c++17 -I"%s" -I"%s" -I"%s" -I"%s" "%s" -o "%s" 2>&1', getenv('CPP'), d, fullfile(repo, 'simulator'), fullfile(repo, '..', 'CADyn', 'src'), getenv('EIGEN3'), src, exe));
+[st, out]= system(sprintf('"%s" -std=c++17 -I"%s" -I"%s" -I"%s" -I"%s" "%s" -o "%s" 2>&1', getenv('CPP'), d, fullfile(repo, 'simulator'), externalDir('CADyn', 'src'), getenv('EIGEN3'), src, exe));
 assert(st == 0, 'compilation failed: %s', out)
 [st, out]= system(sprintf('"%s" "%s"', exe, fullfile(d, 'params.txt')));
 J= sscanf(regexp(out, 'M \S+', 'match', 'once'), 'M %g');

@@ -8,7 +8,7 @@ cleaner= onCleanup(@() cellfun(@feval, {@() cd(old_dir), @() clear('T1_mex', 'T1
 param.GenEff= 0.944;
 genCode(fullfile(repo, 'model', 'T1', 'T1.mac'), d, {'_direct.hpp', '_ode1.hpp', '_param.hpp', 'model_indices.m', 'model_indices_ode1.m', 'model_parameters.m'}, param, tw_sid, bd_sid, [0 1])
 cd(d)
-src= fullfile(repo, '..', 'CADyn', 'src');
+src= externalDir('CADyn', 'src');
 makeCADynMex('T1', '.', fullfile(src, 'CADyn_mex.cpp'), 'T1_mex', fullfile(repo, 'simulator'))
 makeCADynMex('T1', '.', fullfile(src, 'CADyn_RK1condensed_mex.cpp'), 'T1_RK1_mex', fullfile(repo, 'simulator'))
 

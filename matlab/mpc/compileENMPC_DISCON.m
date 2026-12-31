@@ -55,7 +55,7 @@ B.tag= checksum([c_src(:); files_in(gen, '.h')'; ekf_files(:)]);
 
 log_file= fullfile(out_dir, 'build.log');
 if isfile(log_file), delete(log_file), end
-inc= sprintf('-I"%s" ', gen, ekf_dir, fileparts(ekf_files{end}), sim_dir, fullfile(sim_dir, 'enmpc'), fullfile(root, '..', 'CADyn', 'src'), getenv('EIGEN3'), ...
+inc= sprintf('-I"%s" ', gen, ekf_dir, fileparts(ekf_files{end}), sim_dir, fullfile(sim_dir, 'enmpc'), externalDir('CADyn', 'src'), getenv('EIGEN3'), ...
     fullfile(acados, 'include'), fullfile(acados, 'include', 'blasfeo', 'include'), fullfile(acados, 'include', 'hpipm', 'include'), o.include_dirs{:});
 obj_dir= fullfile(out_dir, 'obj'); if ~isfolder(obj_dir), mkdir(obj_dir), end
 objs= cell(1, numel(c_src));

@@ -38,6 +38,17 @@ if any(strcmp(files_to_generate, '_acados.m')) && recompile(acados_ext_file_gen,
     copyfile(acados_ext_file_src, acados_ext_file_gen)
 end
 
+% makeCAGEM keeps the files that are newer than the model. They are also outdated if CADyn has changed since.
+if isempty(skip_gen)
+    cadyn_gen= newestFile(externalDir('CADyn', 'gen'));
+    for i= 1:numel(files_to_generate)
+        f= files_to_generate{i};
+        if startsWith(f, '_'), f= [model_name f]; end %#ok<AGROW>
+        f= fullfile(target_path, f);
+        if isfile(f) && recompile(f, {cadyn_gen}), delete(f), end
+    end
+end
+
 makeCAGEM(mac_file_gen, target_path, skip_gen, files_to_generate, reduce_consts)
 
 % CADyn's gentran output wraps statements at clinelen (1000, cadyn_gen_template): harmless in C++,
