@@ -40,7 +40,7 @@ if isempty(acados_dir)
             [~, ~] = mkdir(build_dir);
             old_dir = pwd;
             cd(build_dir);
-            system('cmake -DACADOS_WITH_QPOASES=ON ..')
+            system('cmake -DACADOS_WITH_QPOASES=ON -DCMAKE_INSTALL_RPATH=''$ORIGIN'' ..')
             system('make install -j4');
             cd(old_dir)
             setenv('ENV_RUN', 'true')
