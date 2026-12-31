@@ -37,7 +37,7 @@ if ismember('GenSpeed', names)
 else
     om= opts.GB*get('LSSTipVxa');
 end
-th= get('BlPitch');
+if ismember('BlPitch', names), th= get('BlPitch'); else, th= get('BlPitchC'); end   % the simple models have no measured angle
 Tg= get('GenTq');
 
 k.T_eval= T;
