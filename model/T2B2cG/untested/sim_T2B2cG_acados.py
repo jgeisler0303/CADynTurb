@@ -69,7 +69,7 @@ with open(filenm, 'r') as fin:
 
 
 
-df = FASTOutputFile('/home/jgeisler/Temp/FASTsim/sim1_30/1p_URef-10_RandSeed1-1_T2B2cG.outb').toDataFrame()
+df = FASTOutputFile('1p_URef-10_RandSeed1-1_T2B2cG.outb').toDataFrame()
 time  = df['Time_[]']
 RtVAvgxh = df['RtVAvgxh_[/]']   # input vwind = RtVAvgxh
 HSShftTq = df['HSShftTq_[N]']   # input Tgen = HSShftTq*1000.0
@@ -139,7 +139,7 @@ for i in range(N):
     
 print('Done with Simualtion')
 
-with open("/home/jgeisler/Temp/FASTsim/sim1_30/1p_URef-10_RandSeed1-1_T2B2cG.pickle","wb") as f:
+with open("1p_URef-10_RandSeed1-1_T2B2cG.pickle","wb") as f:
     pickle.dump( simX, f)
 
 df = pd.DataFrame()
@@ -160,4 +160,4 @@ df['LSSTipVxa_[p]'] = simX[0:-1, 10]/np.pi*30.0        # state phi_rot_d = LSSTi
 df['HSShftV_[p]'] = simX[0:-1, 11]/np.pi*30.0          # state phi_gen_d = HSShftV*np.pi/30.0
 
 f = FASTOutputFile()
-f.writeDataFrame(df, '/home/jgeisler/Temp/FASTsim/sim1_30/1p_URef-10_RandSeed1-1_T2B2cG_py.outb')
+f.writeDataFrame(df, '1p_URef-10_RandSeed1-1_T2B2cG_py.outb')
