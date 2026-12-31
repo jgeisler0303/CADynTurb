@@ -65,7 +65,7 @@ disp(struct2table(M, 'RowNames', rows))   % one iteration per step: max_iter_sha
 % by the cost of the pitch rate. About a third of the noise comes from the blades passing through different wind (3 times per
 % revolution), which the filter takes for changes of the wind speed. The rotor average does not contain it.
 d_standard= d{2, 1}; d_mpc= d{2, 2};
-figure('Position', [100 50 900 850])
+figure
 plot_timeseries_cmp(d_standard, d_mpc, {'RAWS', 'BlPitchC', 'LSSTipVxa', 'GenTq', 'GenPwr', 'TwrBsMyt'}, [], 'standard controller', 'MPC');
 ctrl_log= loadENMPCLog(log_file(13));
 figure, plot(ctrl_log.t, ctrl_log.vwind, d_mpc.Time, d_mpc.RAWS.Data), grid on
