@@ -17,3 +17,23 @@ The whole process may take some time, maybe up to two hours, depending on the sp
 The setup was tested with Windows 11, Ubuntu 24.04 and MATLAB 2025a.
 
 It is recommended to start exploring with the ``model/T1/testFAST2CADynTurb_T1.m``.
+
+# Economic model predictive control
+The folder ``model/T1_enmpc`` contains a complete economic nonlinear model predictive controller (MPC) for the NREL 5 MW turbine. It weighs the energy sold against the motion of the tower and the wear of pitch system and drivetrain at all wind speeds of normal operation, and it is built from general functions in ``matlab/ocp`` and ``matlab/mpc`` that can be used for other turbines and cost functions. The solver is generated with [acados](https://docs.acados.org/).
+
+Before the first example, add the folder ``matlab`` to the MATLAB path and run the installation including acados once. It asks before each step:
+
+```matlab
+addpath('<folder of CADynTurb>/matlab'), savepath
+setupCADynTurb(true)
+```
+
+Then run the examples in this order (F5):
+
+| Example | Content | Duration |
+|---|---|---|
+| ``example_T1_enmpc_ocp`` | the optimal control problem: steady-state optimum, transitions between operating points | 5 minutes |
+| ``example_T1_enmpc_mpc`` | MPC with a simple turbine model in turbulent wind, with exact and with estimated states | 5 minutes |
+| ``example_T1_enmpc_dll`` | MPC as controller DLL in OpenFAST, compared with the standard controller | 8 minutes |
+
+The first run takes about 10 minutes more for the aerodynamic coefficients and about 8 minutes for the reference simulations with OpenFAST. The last two examples run on Linux only.
