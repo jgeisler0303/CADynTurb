@@ -15,7 +15,9 @@ function [solver, scaled_ocp, def, g, s]= T1_enmpc_ocp(s, fst_file, out_dir)
 % revolution).
 model_dir= fileparts(mfilename('fullpath'));
 if nargin < 3, out_dir= fullfile(model_dir, 'generated_mpc'); end
-g= genAcadosModel(fullfile(model_dir, 'T1_enmpc.mac'), out_dir, fst_file, @(param) T1_enmpc_aero(param, fst_file, out_dir), {[1 -2]}, 1);
+% genAcadosModel reads the parameters from the OpenFAST model and calls add_aero with them
+add_aero= @(param) T1_enmpc_aero(param, fst_file, out_dir);
+g= genAcadosModel(fullfile(model_dir, 'T1_enmpc.mac'), out_dir, fst_file, add_aero, {[1 -2]}, 1);
 
 % generalised mass and frequency of the tower give its motion cost and the scale of its velocity
 x= zeros(numel(g.x_names), 1); x(g.idx.phi_rot_d)= s.get('omega_rated');
