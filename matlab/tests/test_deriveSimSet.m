@@ -68,3 +68,6 @@ msg = ''; q = o; q.v = 9; try, evalc('deriveSimSet(''src'', fullfile(root, ''d2'
 assert(contains(msg, 'has no 9 m/s'), '%s', msg)
 msg = ''; q = o; q.group = 'other'; try, evalc('deriveSimSet(''src'', fullfile(root, ''d3''), q)'); catch e, msg = e.message; end
 assert(contains(msg, 'group other not found'), '%s', msg)
+other = fullfile(root, 'other'); mkdir(other), writelines("different", fullfile(other, 'in_v8.txt'))
+id = ''; q = o; q.v = 8; q.infile = fullfile(other, 'in_v8.txt'); try, evalc('deriveSimSet(''src'', fullfile(root, ''d4''), q)'); catch e, id = e.identifier; end
+assert(strcmp(id, 'deriveSimSet:sameName'), '%s', id)

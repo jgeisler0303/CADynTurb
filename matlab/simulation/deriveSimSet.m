@@ -90,7 +90,11 @@ for i = 1:numel(cv)
     else, infl = o.infile(v, grp);
     end
     [~, inn, ine] = fileparts(infl);
-    if ~exist(fullfile(ctrl_dir, [inn ine]), 'file'), copyfile(infl, ctrl_dir), end
+    copied = fullfile(ctrl_dir, [inn ine]);
+    if ~exist(copied, 'file'), copyfile(infl, ctrl_dir)
+    elseif ~strcmp(fileread(copied), fileread(infl))
+        error('deriveSimSet:sameName', 'deriveSimSet: two different files with the name %s, next to the DLL or as infile of several cases', [inn ine])
+    end
     r{end - numel(add) + 1} = ['"' fullfile('..', 'ctrl', [dn de]) '"'];
     r{end - numel(add) + 2} = ['"' fullfile('..', 'ctrl', [inn ine]) '"'];
     if isfield(o, 'servodyn')
