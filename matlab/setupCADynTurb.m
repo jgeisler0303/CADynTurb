@@ -83,8 +83,8 @@ if ~isempty(getenv('ACADOS_INSTALL_DIR'))
             setenv('LDFLAGS', [getenv('LDFLAGS') ' ' Rpath])
             % apparently, this gets copied into new mex-files, but it doesnt
             % take immediate effect
-            % it makes the libraries in the current folder findable
-            setenv('LD_RUN_PATH', ['.:' getenv('ACADOS_INSTALL_DIR') '/lib'])
+            % it makes the libraries next to the mex-file and in the current folder findable
+            setenv('LD_RUN_PATH', ['$ORIGIN:.:' getenv('ACADOS_INSTALL_DIR') '/lib'])
         end
 
         % We don't need to run env.sh, its purpose is already fulfilled by the
