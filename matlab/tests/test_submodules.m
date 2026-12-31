@@ -35,7 +35,7 @@ assert(~isempty(e) && contains(e.message, 'git clone --recurse-submodules'))
 %% generated code is renewed if CADyn is newer, and otherwise kept
 mac= fullfile(repo, 'model', 'T1', 'T1.mac'); f= fullfile(d, 'gen', 'model_indices.m');
 P= T1_sids(repo);
-gen= @() evalc('genCode(mac, fullfile(d, ''gen''), {''model_indices.m''}, P.param, P.tw_sid, P.bd_sid, [0 1])');
+gen= @() run_genCode(mac, fullfile(d, 'gen'), P);
 gen();
 writelines("% old", f, 'WriteMode', 'append')
 gen(); assert(contains(fileread(f), '% old'))
@@ -46,4 +46,8 @@ gen(); assert(~contains(fileread(f), '% old'))
 
 function P= T1_sids(repo)
 [P.param, ~, P.tw_sid, P.bd_sid]= FAST2CADynTurb(fullfile(repo, '5MW_Baseline', '5MW_Land_DLL_WTurb.fst'), {[1 -2]}, 1);
+end
+
+function run_genCode(mac, gen_dir, P) %#ok<INUSD>
+evalc('genCode(mac, gen_dir, {''model_indices.m''}, P.param, P.tw_sid, P.bd_sid, [0 1])');
 end
