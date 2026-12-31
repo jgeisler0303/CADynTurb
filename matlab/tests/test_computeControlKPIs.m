@@ -29,6 +29,11 @@ assert(abs(k.Pitch_travel - travel) < 1e-12)
 assert(abs(k.Pitch_ratelim_share - sum(abs(diff(th))/dt >= 0.99)/(n - 1)) < 1e-12)
 assert(k.Pitch_ratelim_share*(n - 1) >= 300 && k.GenTq_ratelim_share == 0)
 
+%% Without measured pitch angle the commanded one is used
+c = d.removets('BlPitch').addts(timeseries(2*th, t, 'Name', 'BlPitchC'));
+k2 = computeControlKPIs(c, 'TStart', 0, 'GB', 97, 'dTgen_max', 15000, 'dpitch_max_deg', 1);
+assert(abs(k2.Pitch_travel - 2*travel) < 1e-12)
+
 %% Energy, power ramp and generator speed from the rotor speed
 P = 1000 + 50*t;                                           % kW, 50 kW/s
 e = tscollection(t);

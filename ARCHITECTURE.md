@@ -40,7 +40,7 @@ Language mix: MATLAB (orchestration), Maxima (symbolic EOM), C++17 + Eigen (solv
 - `_est` – estimator model: `vwind` becomes a state driven by input `dvwind` (random walk); compiled additionally into an EKF mex. Needs `<NAME>_ekf_config.m` (estimated states, bounds, output idx).
 - `_opt` – OCP model for acados MPC: `Tgen`, `theta` become states, inputs are their rates.
 
-Current variants: `T0_est, T1, T1_est, T1_opt, T1B1cG, T1B1cG_est, T1B1i, T1B1i_est, T2B1i1cG, T2B2cG, T2B2cG_est`. Start with `T1`. `T1_enmpc` is different: a model predictive controller built from the general functions in `matlab/ocp` and `matlab/mpc` (`T1_enmpc_settings` all design numbers, `T1_enmpc_ocp` the optimal control problem, `T1_enmpc_aero` aerodynamic coefficients, `T1_enmpc_ekf` the Kalman filter with the model `T1_enmpc_est`, `T1_enmpc_dll` the complete controller DLL).
+Current variants: `T0_est, T1, T1_est, T1_opt, T1B1cG, T1B1cG_est, T1B1i, T1B1i_est, T2B1i1cG, T2B2cG, T2B2cG_est`. Start with `T1`. `T1_enmpc` is different: a model predictive controller built from the general functions in `matlab/ocp` and `matlab/mpc` (`T1_enmpc_settings` all design numbers, `T1_enmpc_ocp` the optimal control problem, `T1_enmpc_aero` aerodynamic coefficients, `T1_enmpc_ekf` the Kalman filter with the model `T1_enmpc_est`, `T1_enmpc_dll` the complete controller DLL, `T1_enmpc_gate` one parameter that depends on the mean wind speed). Finished data in the same folder, read and recalculated by the function of the same name: `T1_enmpc_energy_table.mat` (value of stored energy, checked against turbine and limits), `T1_enmpc_envelope.csv` (initial states to test the OCP). Examples: `example_T1_enmpc_ocp`, `example_T1_enmpc_mpc`, `example_T1_enmpc_dll`; the last two use the set `5MW-examples` (`ref_sim/openFAST_config_examples.xlsx`: 8, 13 and 18 m/s) and create it if it is missing.
 
 ## Core pipeline
 
@@ -90,7 +90,7 @@ Header keys: `STATES`, `INPUTS`, `OUTPUTS`, `EXTERNAL` (functions implemented in
 - `loadData(fst_or_outb, wind_dir, ...)` → timeseries collection `d` (OpenFAST channels, + wind averages via `add_average_wind`). `loadFAST` low-level reader.
 - `sim_standalone(exe, fst, out, opts, win_on_linux, DISCON_dll, DLL_InFile)` runs `sim_<NAME>` and loads result; with `DISCON_dll` it rewrites ServoDyn/.fst copies (matlab-toolbox `Matlab2FAST`/`SetFASTPar`) to use an MPC DLL and copies the acados solver lib next to it.
 - `run_simulation(model, d_in, param, opts, step_predict, do_est, Q, R, ...)` drives `<model>_mex` / `<model>_ekf_mex` step by step against a reference `d_in` (`convertFAST_CADyn` maps channels ↔ states/inputs/outputs). `do_est` enables EKF (with auto-tuning via `param.Tadapt`); returns tuned `Q,R`.
-- `[d_out, ctrl_log]= simulateController(model, controller, d_in, param)`: closed loop of a controller with the mex model; `d_in` gives wind and start values. The controller interface is described in its help. `disconController` runs a DISCON DLL as such a controller, `mpcController` an MPC.
+- `[d_out, ctrl_log]= simulateController(model, controller, d_in, param)`: closed loop of a controller with the mex model; `d_in` gives wind and start values. The controller interface is described in its help. `disconController` runs a DISCON DLL as such a controller, `mpcController` an MPC, with `ekfEstimator` also with a Kalman filter instead of exact states.
 - `run_acados_simulation`, `make_acados_sim`: same with acados integrators.
 - `getRefSimSet(set, pattern)` lists the simulations of a set made by `makeRefSimSet`.
 - `get_ref_sims(dir, pattern)` lists ref sims with wind speed/yaw parsed from filenames (NaN if absent).
@@ -115,7 +115,7 @@ All paths are relative to `CADynTurb_dir/..`; the repo **must** sit next to them
 | **AMPoWS** (`../AMPoWS/Matlab/pre_processing`) | Batch OpenFAST case generation from Excel (+ IECWind submodule) | `openFAST_preprocessor(xlsx, openfast, turbsim)`, `makeCoherentBTS` (only in `makeRefSim`) |
 | **CADynM** (optional, `../CADynM/toolbox[/utils]`) | Experimental MATLAB-symbolic replacement for CAGEM | `MultiBodySystem`, `RigidBody`, `ElasticBody`, `SID`, `Parameters`, `makeCADynM` (via `genCodeM`); used by `model*/model<NAME>.m` and `testFAST2CADynTurbM_*.m` |
 | **MAMaS** (optional, `../MAMaS/toolbox`) | MATLAB↔Maxima bridge used by CADynM | `MaximaInterface`, `import MAMaS.*` |
-| **acados** (`$ACADOS_INSTALL_DIR`, default `../acados`, v0.5.3; paths `interfaces/acados_matlab_octave`, `external/casadi-matlab`, `examples/.../getting_started`) | OCP/sim solvers + CasADi | `AcadosOcp`, `AcadosOcpSolver`, `AcadosSim`; C libs `acados`, `hpipm`, `blasfeo` linked into MPC DLL |
+| **acados** (`$ACADOS_INSTALL_DIR`, default `../acados`, v0.6.2; paths `interfaces/acados_matlab_octave`, `external/casadi-matlab`, `examples/.../getting_started`) | OCP/sim solvers + CasADi | `AcadosOcp`, `AcadosOcpSolver`, `AcadosSim`; C libs `acados`, `hpipm`, `blasfeo` linked into MPC DLL |
 
 ## Setup & environment
 `setupCADynTurb(acados_wanted=false)` is idempotent per MATLAB session (`CADYNTURB_SETUP` = `SUCCESS` / `SUCCESS_WITH_ACADOS`). Order: `my_configCADynTurb` → `checkMatlabLib` (Linux: offers to rename MATLAB's `libstdc++`; errors under `matlab -batch` if the lib is present) → repos → Maxima → compiler → AeroDyn driver → Eigen3 → [git, acados] → `set_path` → optional OpenFAST/TurbSim/DISCON + `makeRefSim` (skip with `NO_REF_SIM=true`) → `setMexCompiler` → `check_installDISCONmex` → acados linker env (rpath / `acados_env_variables_windows`). Interactive (`askYesNo`, `uigetdir`): **not suitable for unattended runs on a fresh machine**.
@@ -123,6 +123,7 @@ All paths are relative to `CADynTurb_dir/..`; the repo **must** sit next to them
 Env vars: `maxima_path`, `cagem_path`, `EIGEN3`, `CPP` (selected mex C++ compiler), `AD_DRIVER`, `OPENFAST`, `TURBSIM`, `ACADOS_INSTALL_DIR`, `ACADOS_MEX_FLAGS`, `LD_RUN_PATH`, `ENV_RUN`, `NO_REF_SIM`, `CADYNTURB_DIR`, `CADYNTURB_SETUP`. Base-workspace var `CADynTurb_dir` is also assigned.
 
 ## Test/demo script conventions
+- `model/T1_enmpc/example_*.m`: run as a whole (F5) or by section, no `TEST_MODE`; they need `matlab/` on the path. New examples should follow this style. The rest of this section is about the older scripts.
 - Scripts `model/<NAME>/testFAST2CADynTurb[M|_acados|...]_<NAME>.m` must be run whole once (F5) so `mfilename` resolves; they then **return early unless `TEST_MODE` is true** (`if ~exist('TEST_MODE','var') || ~TEST_MODE; return; end`); the remaining cells are meant for interactive Ctrl+Enter. Set `TEST_MODE=true` in the workspace to run end-to-end. Note `run_all_tests.m` does `clear all` before each script.
 - They `cd` into `model_dir` / `gen_dir` (mex and generated `.m` files are found via cwd); keep that in mind when editing.
 - Typical check: compare model vs OpenFAST with `plot_timeseries_cmp(d_sim, d_FAST, {'RAWS','BlPitchC','LSSTipVxa','GenTq','YawBrTDxp'})`.

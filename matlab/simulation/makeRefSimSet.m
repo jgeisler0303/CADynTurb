@@ -2,7 +2,8 @@ function set_dir = makeRefSimSet(config_xlsx, set_name, opts)
 % Create a set of reference simulations with AMPoWS and OpenFAST in a directory of its own: copies the AMPoWS
 % configuration, the turbine files and the output list there, records where everything came from (provenance.txt),
 % writes all input files and runs all simulations with make. An existing set is never changed: a changed
-% configuration needs a new name. Linux only (make, sha256sum).
+% configuration needs a new name. After an error the unfinished set is renamed to <set_name>_failed. Linux only (make,
+% sha256sum).
 %
 % config_xlsx       AMPoWS configuration; its paths are relative to the set (./<turbine>/..., ./sim, ./wind)
 % set_name          name of the set, see refSimSetDir for its location
@@ -30,17 +31,21 @@ turbsim_exe = getenv('TURBSIM');
 if isempty(openfast_exe) || isempty(turbsim_exe)
     error('The environment variables OPENFAST and TURBSIM must be set to the paths of the programs (my_configCADynTurb.m)');
 end
-if isempty(opts.TurbineDir), opts.TurbineDir = fullfile(cdt_dir, '5MW_Baseline'); end
+if isempty(opts.TurbineDir)
+    opts.TurbineDir = fullfile(cdt_dir, '5MW_Baseline');
+    check_installDISCON(cdt_dir)   % not part of the repository
+end
 if isempty(opts.OutList), opts.OutList = fullfile(cdt_dir, 'ref_sim', 'OutListParameters.xlsx'); end
 
 if isempty(opts.Root), set_dir = refSimSetDir(set_name); else, set_dir = fullfile(opts.Root, set_name); end
 if exist(set_dir, 'dir'), error('Reference set "%s" already exists', set_dir); end
+if ~exist(fullfile(opts.TurbineDir, 'DISCON.dll'), 'file')
+    error('makeRefSimSet:noDISCON', 'No DISCON.dll in "%s". Copy the controller of the OpenFAST installation there.', opts.TurbineDir);
+end
 mkdir(set_dir)
+c = onCleanup(@() renameUnfinished(set_dir));   % also after Ctrl+C
 
 [~, turbine_name] = fileparts(opts.TurbineDir);
-if ~exist(fullfile(opts.TurbineDir, 'DISCON.dll'), 'file')
-    error('No DISCON.dll in "%s"', opts.TurbineDir);
-end
 copyfile(opts.TurbineDir, fullfile(set_dir, turbine_name))
 copyfile(opts.OutList, fullfile(set_dir, 'OutListParameters.xlsx'))
 copyfile(config_xlsx, fullfile(set_dir, 'openFAST_config.xlsx'))
@@ -54,7 +59,7 @@ if opts.Run
     sim_rel = readcell(fullfile(set_dir, 'openFAST_config.xlsx'), 'Sheet', 'config', 'Range', 'B10');
     sim_dir = fullfile(set_dir, sim_rel{1});
     status = system(sprintf('make -C "%s" -j %d > "%s" 2>&1', sim_dir, opts.Jobs, fullfile(set_dir, 'make.log')));
-    if status, error('make failed, see %s', fullfile(set_dir, 'make.log')); end
+    if status, error('make failed, see %s', fullfile([set_dir '_failed'], 'make.log')); end
     % OpenFAST may abort after writing a partial .outb, which make treats as success
     logs = dir(fullfile(sim_dir, '*_maininput.log'));
     bad = {};
@@ -67,6 +72,22 @@ if opts.Run
         error('OpenFAST did not terminate normally in:\n  %s', strjoin(bad, '\n  '));
     end
 end
+fclose(fopen(finishedFile(set_dir), 'w'));
+clear c
+end
+
+
+function file = finishedFile(set_dir)
+file = fullfile(set_dir, '.finished');
+end
+
+function renameUnfinished(set_dir)
+% an unfinished set must not be taken for a complete one, but its logs are needed to find the error
+if exist(finishedFile(set_dir), 'file'), delete(finishedFile(set_dir)), return, end
+failed_dir = [set_dir '_failed'];
+if exist(failed_dir, 'dir'), rmdir(failed_dir, 's'), end
+movefile(set_dir, failed_dir)
+fprintf('The unfinished reference set is now in "%s"\n', failed_dir)
 end
 
 

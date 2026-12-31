@@ -20,10 +20,12 @@ files_to_generate= {'model_indices.m', 'model_parameters.m', '_acados.m', '_para
 ocp_path= gen_dir;
 sim_model_name = 'T1';
 sim_model_path= fullfile(model_dir, '..', sim_model_name, 'generated');
+[~, ~]= mkdir(sim_model_path); % on the first run it does not exist yet
 addpath(sim_model_path)
 
 ekf_model_name = 'T1_est';
 ekf_model_path= fullfile(model_dir, '..', ekf_model_name, 'generated');
+[~, ~]= mkdir(ekf_model_path); % on the first run it does not exist yet
 addpath(ekf_model_path)
 
 addpath(fullfile(CADynTurb_dir, 'simulator'))
@@ -82,6 +84,8 @@ nu = length(model.u);           % input size
 % OCP formulation object
 ocp = AcadosOcp();
 ocp.model = model;
+ocp.name = model.name; % otherwise acados adds a hash to the names, compileMPC_DISCON needs fixed names
+ocp.code_gen_options.code_export_directory = 'c_generated_code';
 
 % Parameters must be supplied as a vector p_values
 run(fullfile(gen_dir, "model_parameters.m"))
