@@ -26,6 +26,7 @@ display= struct('name', {'phi_rot_d', 'theta', 'Tgen', 'P_gen', 'tow_fa'}, 'fact
 v= 4:22;
 P= repmat(scaled_ocp.p_values, 1, numel(v));
 P(scaled_ocp.p_idx.vwind, :)= v; P(scaled_ocp.p_idx.gate_revolution, :)= T1_enmpc_gate(v); P(scaled_ocp.p_idx.lambda_E, :)= 0;
+clear steady
 for i= 1:numel(v)
     steady(i)= ocpSteadyOptimum(scaled_ocp, P(:, i), [], 2); %#ok<SAGROW> 2 start values per state
     lambda_E= ocpStoredEnergyValue(scaled_ocp, P(:, i), steady(i));
@@ -60,7 +61,7 @@ for j= 1:n
     k= find(v == E.v(j));
     x0= zeros(numel(x_names), 1);   % rates of torque and pitch are zero
     for f= {'tow_fa', 'tow_fa_d', 'phi_rot_d', 'Tgen', 'theta'}, x0(strcmp(x_names, f{1}))= E.(f{1})(j); end
-    init.x= steady(k).x + (x0 - steady(k).x).*exp(-scaled_ocp.t(:)'/5);   % start of the iteration: towards the optimum
+    init= struct('x', steady(k).x + (x0 - steady(k).x).*exp(-scaled_ocp.t(:)'/5));   % start of the iteration: towards the optimum
     trajs{j}= ocpSolve(solver, scaled_ocp, x0, P(:, k), init);
     converged(j)= trajs{j}.status == 0;
     dist(j)= max(abs(trajs{j}.x(:, end) - steady(k).x)./scaled_ocp.Sx);

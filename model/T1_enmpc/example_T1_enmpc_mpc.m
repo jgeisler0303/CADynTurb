@@ -32,7 +32,7 @@ compileModel('T1', fullfile(cdt_dir, 'model', 'T1'), sim_dir, files)
 
 %% Settings of the controller
 % The value of stored energy comes from a finished table. T1_enmpc_energy_table(g, s, 1) calculates it again after changes.
-opts.lambda_E= T1_enmpc_energy_table(g, s);
+opts= struct('lambda_E', T1_enmpc_energy_table(g, s));
 opts.wind_decay_time= ekf.wind_decay_time;
 opts.p= scaled_ocp.p_values; opts.p(scaled_ocp.p_idx.gate_revolution)= T1_enmpc_gate(ekf.v_mean);
 opts.log_trajectories= true;

@@ -41,6 +41,7 @@ S= deriveSimSet('5MW-examples', fullfile(run_dir, 'sim'), struct('v', v, 'dll', 
 %% Results
 % The first 30 s are left out: the MPC starts from the measurements, and OpenFAST reports the torque 0 in the first step.
 % At 8 m/s the tower load is higher than with the standard controller, a known weakness of this controller in low wind.
+clear d K M
 for i= 1:numel(v)
     d{i, 1}= loadData(ref{i}); d{i, 2}= loadData(S.cases{i}); %#ok<SAGROW>
     for k= 1:2
