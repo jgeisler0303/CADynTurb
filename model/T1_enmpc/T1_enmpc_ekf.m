@@ -46,10 +46,9 @@ for i= 1:numel(sim_files)
     if numel(wind) < 1.5*n, error('T1_enmpc_ekf: %s is shorter than 7.5 minutes', sim_files{i}), end
     e= struct('dir', gen_dir, 'name', name, 'param', param, 'T_adapt', 30, 'v_mean', mean(wind));
     e.wind_decay_time= s.get('wind_length')/e.v_mean;
-    % variation of the wind at hub height, as an anemometer measures it, around its mean over 5 minutes. A random process with
-    % this standard deviation and decay time changes by 2*std^2*dt/decay time per time step
+    % variation of the wind at hub height, as an anemometer measures it, around its mean over 5 minutes
     dev= wind - movmean(wind, [n-1 0]);
-    e.q_wind= s.get('wind_noise_factor')*2*std(dev(n+1:end))^2*dt/e.wind_decay_time;
+    e.q_wind= s.get('wind_noise_factor')*std(dev(n+1:end))^2*dt;
     p= param; p.Tadapt= e.T_adapt; p.fixedQxx= e.q_wind*double(cfg.estimated_states == vwind_idx);
     [~, ~, ~, ~, ~, ~, ~, e.Q0, e.R0]= evalc('run_simulation(name, d, p, [], 0, 2, [], [])');
     ekf= [ekf e]; %#ok<AGROW>
