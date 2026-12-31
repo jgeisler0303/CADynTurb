@@ -80,6 +80,8 @@ nu = length(model.u);           % input size
 % OCP formulation object
 ocp = AcadosOcp();
 ocp.model = model;
+ocp.name = model.name; % otherwise acados adds a hash to the names, compileMPC_DISCON needs fixed names
+ocp.code_gen_options.code_export_directory = 'c_generated_code';
 
 % Parameters must be supplied as a vector p_values
 run(fullfile(gen_dir, "model_parameters.m"))
@@ -321,7 +323,7 @@ for k= 1:length(VWIND)
         
         % set parameters for current wind speed
         ap= acados_params(parameter_names, param);
-        ocp_solver.set('p', ap)
+        ocp_solver.set('p', repmat(ap(:), N+1, 1))
         ocp_solver.set('constr_x0', x0)
 
         ocp_solver.solve();

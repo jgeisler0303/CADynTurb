@@ -7,6 +7,8 @@ acados_model_func= str2func([model_name '_acados']);
 
 sim = AcadosSim();
 sim.model = model;
+sim.name = model.name; % otherwise acados adds a hash to the names, compileAcados needs fixed names
+sim.code_gen_options.code_export_directory = 'c_generated_code';
 
 if exist('sim_opts', 'var')
     sim.solver_options= sim_opts;

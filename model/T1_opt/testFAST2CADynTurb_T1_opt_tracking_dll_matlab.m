@@ -82,6 +82,8 @@ nu = length(model.u);           % input size
 % OCP formulation object
 ocp = AcadosOcp();
 ocp.model = model;
+ocp.name = model.name; % otherwise acados adds a hash to the names, compileMPC_DISCON needs fixed names
+ocp.code_gen_options.code_export_directory = 'c_generated_code';
 
 % Parameters must be supplied as a vector p_values
 run(fullfile(gen_dir, "model_parameters.m"))
