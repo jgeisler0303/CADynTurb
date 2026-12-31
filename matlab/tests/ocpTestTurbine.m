@@ -1,15 +1,16 @@
 function [g, s, code_dir]= ocpTestTurbine(use_sx)
 % Small wind turbine model for the tests of the OCP functions, in the form of genAcadosModel and written by hand: tower
-% (one mode), rotor, torque and pitch as states and their rates as inputs. The numbers are similar to the 5 MW turbine.
+% (one mode), rotor, torque and pitch as states and their rates as inputs. theta is negative towards
+% feather. The numbers are similar to the 5 MW turbine.
 import casadi.*
 if nargin < 1, use_sx= false; end
 if use_sx, sym= @SX.sym; else, sym= @MX.sym; end
 prm= struct('vwind', 12, 'rho', 1.225, 'Arot', pi*63^2, 'Rrot', 63, 'GBRatio', 97, 'J', 4.4e7, 'm', 4.4e5, 'f', 0.33);
 lambda= 1:0.5:14; pitch= -3:1:45;
 [P, L]= ndgrid(pitch, lambda);
-prm.aero= struct('type', 'bspline', 'lambda', lambda, 'pitch_deg', pitch, 'value', 0.48*(1 - ((L - 7.5)/7).^2).*exp(-(P/9).^2));
+prm.aero_cp= struct('type', 'bspline', 'lambda', lambda, 'pitch_deg', pitch, 'value', 0.48*(1 - ((L - 7.5)/7).^2).*exp(-(P/9).^2));
 if use_sx
-    prm.aero= struct('type', 'poly', 'lambda', [1 14], 'pitch_deg', [-3 45], 'coeff', 0.4, 'exp', [0 0]);
+    prm.aero_cp= struct('type', 'poly', 'lambda', [1 14], 'pitch_deg', [-3 45], 'coeff', 0.4, 'exp', [0 0]);
 end
 
 g.x_names= {'tow_fa', 'Tgen', 'theta', 'tow_fa_d', 'phi_rot_d'};
@@ -17,8 +18,8 @@ g.u_names= {'dTgen', 'dtheta'};
 x= sym('x', 5); xd= sym('xdot', 5); u= sym('u', 2); p= sym('p', 4);
 g.parameter_names= {'vwind'; 'rho'; 'Arot'; 'Rrot'};
 v= p(1) - x(4);
-lam= x(5)*p(4)/v; pitch_deg= x(3)*180/pi;
-cp= aeroCoeff(prm.aero, lam, pitch_deg);
+lam= x(5)*p(4)/v; pitch_deg= -x(3)*180/pi;
+cp= aeroCoeff(prm.aero_cp, lam, pitch_deg);
 Trot= p(2)/2*p(3)*v^3*cp/x(5);
 Fthrust= p(2)/2*p(3)*v^2*0.8*exp(-pitch_deg/20);
 g.model= AcadosModel();

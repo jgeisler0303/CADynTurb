@@ -3,18 +3,21 @@ code_dir= tempname; mkdir(code_dir)
 clean= onCleanup(@() rmdir(code_dir, 's'));
 [def, s, g]= ocpTestMPC('mpcctrl', code_dir);
 [solver, sc]= ocpBuild(def);
+i= g.idx; i_cmd= [i.Tgen i.theta];
 wind= @(t) 8 + 0.5*t;
 
 %% above rated: rated speed and power, all solutions converged
 o= struct('lambda_E', 0, 'log_trajectories', true);
-[x, L]= ocpTestClosedLoop(mpcController(solver, sc, o), g, @(t) 15, [0.2; 42000; 0.12; 0; 1.2], 20);
-assert(abs(x(5, end) - 1.25) < 0.02 && abs(97*x(2, end)*x(5, end)/5.3e6 - 1) < 0.01, 'end: %g rad/s, %g Nm', x(5, end), x(2, end))
+[x, L]= ocpTestClosedLoop(mpcController(solver, sc, o), g, @(t) 15, [0.2; 42000; -0.12; 0; 1.2], 20);
+om= x(i.phi_rot_d, end); Tgen= x(i.Tgen, end);
+assert(abs(om - 1.25) < 0.02 && abs(97*Tgen*om/5.3e6 - 1) < 0.01, 'end: %g rad/s, %g Nm', om, Tgen)
+assert(x(i.theta, end) < -0.05, 'theta must be negative above rated')
 assert(numel(L) == 200 && all([L.status] == 0) && all([L.fallback] == 0), 'status %s', mat2str(unique([L.status])))
 assert(all(abs([L.vwind_mean] - 15) < 1e-9))
 
 % the commands follow the prediction: next node of the first solution, without steps in between
-assert(max(abs(x(2:3, 11) - L(1).traj.x(2:3, 2))./[47400; 0.7]) < 1e-9)
-assert(all(abs(diff(x(3, :))) <= 0.14*0.01*1.001))
+assert(max(abs(x(i_cmd, 11) - L(1).traj.x(i_cmd, 2))./[47400; 0.7]) < 1e-9)
+assert(all(abs(diff(x(i.theta, :))) <= 0.14*0.01*1.001))
 
 %% mean wind, prediction of the wind and stored energy table
 T= struct('omega', [0.5; 1.5], 'v_mean', [5 20], 'v', {{[0 30], [0 30]}}, 'lamE', {{[1 1; 1 1]*0.8, [1 1; 1 1]*0.2}});
@@ -33,9 +36,9 @@ assert(all([L.vwind] == 7))
 %% a failed solution: the last good one is followed
 bad= solver_with_failure(solver, 3);
 c= mpcController(bad, sc, struct('lambda_E', 0, 'log_trajectories', true));
-[x, L]= ocpTestClosedLoop(c, g, @(t) 15, [0.2; 42000; 0.12; 0; 1.2], 0.5);
+[x, L]= ocpTestClosedLoop(c, g, @(t) 15, [0.2; 42000; -0.12; 0; 1.2], 0.5);
 assert(isequal([L.fallback], [0 0 1 0 0]))
-assert(max(abs(x(2:3, 31) - L(2).traj.x(2:3, 3))./[47400; 0.7]) < 1e-9)
+assert(max(abs(x(i_cmd, 31) - L(2).traj.x(i_cmd, 3))./[47400; 0.7]) < 1e-9)
 
 %% errors
 for f= {@() mpcController(solver, sc, struct('dt', 0.03)), @() mpcController(solver, sc, struct('nothing', 1)), ...

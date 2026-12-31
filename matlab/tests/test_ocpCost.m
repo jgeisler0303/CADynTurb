@@ -3,8 +3,8 @@
 [g, s, code_dir]= ocpTestTurbine();
 clean= onCleanup(@() rmdir(code_dir, 's'));
 def0= ocpModelDef(g, s, 'cost', code_dir);
-x0= [0.3; 40000; 0.05; 0.2; 1.2]; u0= [3000; -0.02]; p0= g.p_values;
-cp= @(lam) aeroCoeff(g.param.aero, lam, 0.05*180/pi);
+x0= [0.3; 40000; -0.05; 0.2; 1.2]; u0= [3000; 0.02]; p0= g.p_values;
+cp= @(lam) aeroCoeff(g.param.aero_cp, lam, 0.05*180/pi);
 Pw= @(v) 1.225/2*pi*63^2*v^3*cp(1.2*63/v);   % aerodynamic power at the wind speed v
 
 %% energy: number, parameter, free and relative wind

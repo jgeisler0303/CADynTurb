@@ -15,7 +15,6 @@ theta_deg= min(max(theta_deg, thetaMin), thetaMax);
 % Alternative formulation via polynomials
 % cp= eval_poly(lam, theta_deg, param.cp_coeff, param.cp_exp);
 % cp= min(0.6, max(-0.1, cp));
-% cm=cp/phi_rot_d/Rrot;
 
 % ct= eval_poly(lam, theta_deg, param.ct_coeff, param.ct_exp);
 % ct= min(1.2, max(-0.1, ct));

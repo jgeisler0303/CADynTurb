@@ -534,7 +534,7 @@ private:
         obs.update(t0, v, om, th_in, m[2]);
         double src[N_SRC];
         src[S_OM]= m[0]; src[S_TOW_FA]= m[1]; src[S_TOW_FA_D]= m[2]; src[S_FLP]= m[3]; src[S_FLP_D]= m[4]; src[S_EDG]= m[5]; src[S_EDG_D]= m[6];
-        src[S_TGEN]= as[0]; src[S_THETA]= th_in; src[S_DTGEN]= rs[0]; src[S_DTHETA]= rs[1];
+        src[S_TGEN]= as[0]; src[S_THETA]= -th_in; src[S_DTGEN]= rs[0]; src[S_DTHETA]= -rs[1];   // theta of the model is negative towards feather
         src[S_VI_A]= obs.vi[0]; src[S_VI_B]= obs.vi[1];
         std::vector<double> x0= map.select(src);
         double vbar= ekf.mean_over(t0, T_avg);
@@ -595,7 +595,7 @@ private:
             fb= 1; n_fail++;
             xn= &prev_x[std::min(n_fail + 1, N)*nx];
         }
-        cmd[0]= xn[map.i_Tgen]; cmd[1]= xn[map.i_theta]; cmd[2]= xn[map.i_dTgen]; cmd[3]= xn[map.i_dtheta];
+        cmd[0]= xn[map.i_Tgen]; cmd[1]= -xn[map.i_theta]; cmd[2]= xn[map.i_dTgen]; cmd[3]= -xn[map.i_dtheta];
         n_steps++; n_maxiter+= maxit; n_fallback+= fb; n_failed+= (status!=0 && !maxit);
         last.t= t0; last.status= status; last.iter= iter; last.time_tot= time_tot; last.fallback= fb; last.maxiter= maxit;
         last.v= v; last.om= om; last.vbar= vbar; last.lamE= lam; last.x0= x0;
