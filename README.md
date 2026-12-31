@@ -10,7 +10,17 @@ The simplified models are composed of a multi-body model with a modal representa
 * [Simplified aerodynamics (presentation slides)](https://zenodo.org/record/5148448)
 
 # Getting Started
-CADynTurb has an automatic setup and installation process. You simply need to clone this repository or download and unpack the zip-file. Then start MATLAB and open one of the testFAST2CADynTurb_XYZ.m scripts in the models subdirectories. When you run these scripts a setup procedure is initiated that guides you through the download and installation of all required dependencies.
+CADynTurb has an automatic setup and installation process. Clone this repository with git (the zip-file does not contain the other repositories that CADynTurb uses):
+
+```
+git clone --recurse-submodules https://github.com/jgeisler0303/CADynTurb.git
+```
+
+After an update of CADynTurb (``git pull``) run ``git submodule update --init --recursive``, so that the repositories in the folder ``external`` have the matching versions.
+
+If you have used CADynTurb before: the repositories CADyn, CADynM, FEMBeam, MAMaS, AMPoWS and matlab-toolbox next to the folder of CADynTurb are not used any more. An existing acados is still used if ``ACADOS_INSTALL_DIR`` is set in ``matlab/my_configCADynTurb.m``. If it is not version 0.6.2, the setup tells you how to get the tested version.
+
+Then start MATLAB and open one of the testFAST2CADynTurb_XYZ.m scripts in the models subdirectories. When you run these scripts a setup procedure is initiated that guides you through the download and installation of all required dependencies.
 
 The whole process may take some time, maybe up to two hours, depending on the speed of your computer and internet connection. At each step you are asked if you want to continue. So you have to attend the entire process. If you quit at any time you will get instructions how to continue manually. But you cannot use CADynTurb or get results from the testFAST2CADynTurb_XYZ.m before all setup step have been finished.
 

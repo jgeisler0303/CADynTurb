@@ -1,8 +1,7 @@
 %% Demonstration/Test simulation of a model with tower fa, rotational, drive train and collective blade DOF using cpp compiled standalone simulator based on RK1 solver
 
 % This model is genereated using the new CADynM tool
-% If you want to use this experimental feature, please clone
-% https://github.com/jgeisler0303/CADynM in a directory parallel to CADynTurb
+% (https://github.com/jgeisler0303/CADynM, submodule in the folder external)
 
 %% Setup environment
 % RUN THE ENTIRE SCRIPT ONCE (F5), NOT THE CELL, OTHERWISE mfilename will not work!

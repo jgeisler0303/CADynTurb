@@ -1,0 +1,24 @@
+[submodule "external/CADyn"]
+	path = external/CADyn
+	url = https://github.com/jgeisler0303/CADyn.git
+[submodule "external/CADynM"]
+	path = external/CADynM
+	url = https://github.com/jgeisler0303/CADynM.git
+[submodule "external/MAMaS"]
+	path = external/MAMaS
+	url = https://github.com/jgeisler0303/MAMaS.git
+[submodule "external/FEMBeam"]
+	path = external/FEMBeam
+	url = https://github.com/jgeisler0303/FEMBeam.git
+[submodule "external/AMPoWS"]
+	path = external/AMPoWS
+	url = https://github.com/jgeisler0303/AMPoWS.git
+[submodule "external/matlab-toolbox"]
+	path = external/matlab-toolbox
+	url = https://github.com/OpenFAST/matlab-toolbox.git
+# large and only needed for the MPC: fetched and built by setupCADynTurb(true)
+[submodule "external/acados"]
+	path = external/acados
+	url = https://github.com/acados/acados.git
+	update = none
+	shallow = true

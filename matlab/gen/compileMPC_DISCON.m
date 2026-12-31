@@ -28,7 +28,7 @@ else
     out_name= ['DISCON_' strrep(ocp_model, '_opt', '') '_MPC.dll'];
 end
 
-dependencies= {};
+dependencies= {newestFile(externalDir('CADyn', 'src'))};
 
 defines= {['MPC_DEF=' strrep(ocp_model, '_opt', '_mpc_def.hpp')]};
 if ~exist('win_on_linux', 'var')
@@ -40,7 +40,7 @@ includes= {
     fullfile(ocp_gen_dir, 'c_generated_code')
     ekf_gen_dir
     fullfile(CADynTurb_dir, 'simulator')
-    fullfile(CADynTurb_dir, '..', 'CADyn', 'src')
+    externalDir('CADyn', 'src')
     fullfile(getenv('ACADOS_INSTALL_DIR'), 'include')
     fullfile(getenv('ACADOS_INSTALL_DIR'), 'include', 'blasfeo', 'include')
     fullfile(getenv('ACADOS_INSTALL_DIR'), 'include', 'hpipm', 'include')

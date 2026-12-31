@@ -13,18 +13,16 @@ addpath(fullfile(CADynTurb_dir, 'matlab/aerodyn'))
 addpath(fullfile(CADynTurb_dir, 'matlab/dyninflow'))
 addpath(fullfile(CADynTurb_dir, 'matlab/postprocessing'))
 
-addpath(fullfile(CADynTurb_dir, '../matlab-toolbox/FAST2MATLAB'))
-addpath(fullfile(CADynTurb_dir, '../matlab-toolbox/MATLAB2FAST'))
-addpath(fullfile(CADynTurb_dir, '../matlab-toolbox/Utilities'))
-addpath(fullfile(CADynTurb_dir, '../matlab-toolbox/Utilities/compatibility'))
-
-try
-    addpath(fullfile(CADynTurb_dir, '../AMPoWS/Matlab/pre_processing/'))
-catch e
-end
-
-addpath(fullfile(CADynTurb_dir, '../FEMBeam'))
-addpath(fullfile(CADynTurb_dir, '../CADyn/gen'))
+addpath(externalDir('matlab-toolbox', 'FAST2MATLAB'))
+addpath(externalDir('matlab-toolbox', 'MATLAB2FAST'))
+addpath(externalDir('matlab-toolbox', 'Utilities'))
+addpath(externalDir('matlab-toolbox', 'Utilities', 'compatibility'))
+addpath(externalDir('AMPoWS', 'Matlab', 'pre_processing'))
+addpath(externalDir('FEMBeam'))
+addpath(externalDir('CADyn', 'gen'))
+addpath(externalDir('CADynM', 'toolbox'))
+addpath(externalDir('CADynM', 'toolbox', 'utils'))
+addpath(externalDir('MAMaS', 'toolbox'))
 
 if ~isempty(getenv('ACADOS_INSTALL_DIR'))
     addpath(fullfile(getenv('ACADOS_INSTALL_DIR'), 'examples', 'acados_matlab_octave', 'getting_started'))
@@ -33,14 +31,4 @@ if ~isempty(getenv('ACADOS_INSTALL_DIR'))
     
     % depricated in new acados
     % addpath(fullfile(getenv('ACADOS_INSTALL_DIR'), 'interfaces/acados_matlab_octave/acados_template_mex'));
-end
-
-
-if exist(fullfile(CADynTurb_dir, '..', 'CADynM'), 'dir')
-    addpath(fullfile(CADynTurb_dir, '..', 'CADynM', 'toolbox'))
-    addpath(fullfile(CADynTurb_dir, '..', 'CADynM', 'toolbox', 'utils'))
-end
-
-if exist(fullfile(CADynTurb_dir, '..', 'MAMaS'), 'dir')
-    addpath(fullfile(CADynTurb_dir, '..', 'MAMaS', 'toolbox'))
 end

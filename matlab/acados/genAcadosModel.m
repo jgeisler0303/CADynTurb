@@ -8,7 +8,7 @@ function g= genAcadosModel(mac_file, model_dir, fst_file, param_fun, tower_modes
 % tower_modes, blade_modes   see FAST2CADynTurb
 %
 % The parameters are extracted again if the OpenFAST main file, the extraction functions or the modes have changed, the
-% code is generated again if the model, its external or the parameters are newer.
+% code is generated again if the model, its external, the parameters or CADyn are newer.
 %
 % g.model             AcadosModel in physical units (implicit form)
 % g.x_names, g.u_names, g.idx   names of the states and inputs, index of each state
@@ -34,7 +34,7 @@ if ~isempty(param_fun), param= param_fun(param); end
 
 files= {'model_indices.m', 'model_parameters.m', '_acados.m'};
 targets= fullfile(model_dir, {'model_indices.m', 'model_parameters.m', [name '_acados.m']});
-if any(cellfun(@(f) recompile(f, {mac_file, fullfile(src_dir, [name '_acados_external.m']), params_file}), targets))
+if any(cellfun(@(f) recompile(f, {mac_file, fullfile(src_dir, [name '_acados_external.m']), params_file, newestFile(externalDir('CADyn', 'gen'))}), targets))
     % genCode keeps existing files
     for f= targets, if isfile(f{1}), delete(f{1}), end, end
     genCode(mac_file, model_dir, files, param, s.tw_sid, s.bd_sid, [0 1]);

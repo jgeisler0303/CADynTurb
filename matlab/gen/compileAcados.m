@@ -15,7 +15,7 @@ includes= {
     model_dir
     '.'
     fullfile(base_dir, '../../simulator')
-    fullfile(base_dir, '../../../CADyn/src')
+    externalDir('CADyn', 'src')
     'c_generated_code'
     fullfile(getenv('ACADOS_INSTALL_DIR'), 'include')
     fullfile(getenv('ACADOS_INSTALL_DIR'), 'include/blasfeo/include')
@@ -51,4 +51,4 @@ end
 
 out_name= fullfile(gen_dir, ['sim_' model_name '_acados']);
 
-compileProg(sources, out_name, {}, '', includes, lib_dirs, libs, flags, win_on_linux)
+compileProg(sources, out_name, {newestFile(externalDir('CADyn', 'src'))}, '', includes, lib_dirs, libs, flags, win_on_linux)

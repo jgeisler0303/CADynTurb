@@ -1,34 +1,25 @@
-function correct = verifyAcados(acados_dir, only_repo)
-arguments
-    acados_dir
-    only_repo = false;
-end
+function correct = verifyAcados(acados_dir)
 
 if exist(acados_dir, 'dir')
-    acados_fully_cloned = exist(fullfile(acados_dir, '.git'), 'dir');
+    acados_fully_cloned = exist(fullfile(acados_dir, '.git'), 'file'); % a file in submodules, else a folder
     externals = {'blasfeo' 'catch'  'Clarabel.cpp' 'daqp'  'hpipm'  'hpmpc'  'jsonlab' 'osqp' 'qpdunes' 'qpoases'};
     for i = 1:length(externals)
         % Check if each external dependency exists
         if ~acados_fully_cloned || ~exist(fullfile(acados_dir, 'external', externals{i}, '.git'), 'file')
-            error('It seems you already have acados cloned but not completely including the submodules. It would be best, you delete the folder "%s" completely and let the CADynTurb setup reinstall it automatically.', acados_dir)
+            error('The acados in "%s" is not complete, its submodules are missing. Please run there: git submodule update --init --recursive', acados_dir)
         end
     end
 
-    old_dir = pwd;
-    cd(acados_dir)
-    [res, msg] = system('git -c gpg.program= --no-pager tag --points-at HEAD');
-    cd(old_dir)
-    msg = strtrim(msg);
-    if res ~= 0 || ~strcmp(msg, 'v0.6.2')
-        warning('It seems you already have acados installed but not version/tag v0.6.2. It is strongly recommended to delete your acados and let this script automatically reinstall the correct version.')
+    sub = submoduleStatus(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+    sub = sub(strcmp({sub.path}, 'external/acados'));
+    [~, commit] = systemGit(sprintf('-C "%s" rev-parse HEAD', acados_dir));
+    if ~strcmp(strtrim(commit), sub.expected)
+        warning('CADynTurb:submoduleVersion', ['The acados in "%s" is not the version that was tested with CADynTurb (commit %s). ' ...
+            'To use that version, remove ACADOS_INSTALL_DIR from my_configCADynTurb.m, delete the folder external/acados/lib if it exists, and run the setup again.'], ...
+            acados_dir, sub.expected(1:8))
     end
 else
     correct = false;
-    return
-end
-
-if only_repo
-    correct = true;
     return
 end
 

@@ -1,5 +1,8 @@
 function check_installAcados(CADynTurb_dir)
+% acados from ACADOS_INSTALL_DIR (one build for several copies of CADynTurb), or else the submodule external/acados, which is
+% fetched and built here if necessary.
 acados_dir = getenv('ACADOS_INSTALL_DIR');
+was_set = ~isempty(acados_dir);
 if ~isempty(acados_dir)
     if ~verifyAcados(acados_dir)
         fprintf('The environment variable "ACADOS_INSTALL_DIR" is set but acados inlcuding CasADi doesn''t seem to be installed properly (libacados not found).\n')
@@ -16,17 +19,14 @@ if isempty(acados_dir)
     if tf_install
         check_installCMake(CADynTurb_dir)
 
-        acados_dir = fullfile(CADynTurb_dir, '..', 'acados');
-        if ~verifyAcados(acados_dir, true)
-            fprintf('Cloning acados repository ... ')
-            old_dir = pwd;
-            cd(fullfile(CADynTurb_dir, '..'))
-            % The matlab git functions fail to clone with submodules (an error results)
-            system('git clone https://github.com/acados/acados.git');
-            cd(fullfile(CADynTurb_dir, '..', 'acados'))
-            system('git checkout v0.6.2');
-            system('git submodule update --recursive --init');
-            cd(old_dir)
+        acados_dir = externalDir('acados');
+        sub = submoduleStatus(CADynTurb_dir);
+        sub = sub(strcmp({sub.path}, 'external/acados'));
+        if ~strcmp(sub.actual, sub.expected)
+            fprintf('Fetching acados ...\n')
+            % --checkout: "git submodule update" alone leaves acados out (update = none in .gitmodules)
+            st = systemGit(sprintf('-C "%s" submodule update --init --checkout --recursive --depth 1 external/acados', CADynTurb_dir), true);
+            if st, error('Fetching acados failed, see the messages of git above.'), end
             fprintf('Done.\n')
         end
         setenv('ACADOS_INSTALL_DIR', acados_dir);
@@ -54,7 +54,10 @@ if isempty(acados_dir)
         while true
             if ~isempty(acados_dir)
                 if verifyAcados(acados_dir)
-                    writelines("setenv('ACADOS_INSTALL_DIR', '" + strrep(acados_dir, '\', '/') + "')", fullfile(CADynTurb_dir, 'matlab', 'my_configCADynTurb.m'), 'WriteMode', 'append');
+                    % the submodule is found without configuration
+                    if was_set || ~strcmp(acados_dir, externalDir('acados'))
+                        writelines("setenv('ACADOS_INSTALL_DIR', '" + strrep(acados_dir, '\', '/') + "')", fullfile(CADynTurb_dir, 'matlab', 'my_configCADynTurb.m'), 'WriteMode', 'append');
+                    end
                     break
                 else
                     fprintf('The path "%s" doesn''t seem to point to a valid acados library inluding CasADi.\n', acados_dir)

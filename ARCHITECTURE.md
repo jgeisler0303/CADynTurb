@@ -9,7 +9,9 @@ Language mix: MATLAB (orchestration), Maxima (symbolic EOM), C++17 + Eigen (solv
 | Path | Role |
 |---|---|
 | `matlab/setupCADynTurb.m` | Entry point for every script. Installs/locates deps, sets env vars, calls `set_path`. |
-| `matlab/set_path.m` | All `addpath` calls (own subdirs + sibling repos, see below). |
+| `matlab/externalDir.m` | Paths into the repositories in `external/`. |
+| `external/` | CADyn, CADynM, MAMaS, FEMBeam, AMPoWS, matlab-toolbox and acados as git submodules (see below). |
+| `matlab/set_path.m` | All `addpath` calls (own subdirs + repositories in `external/`). |
 | `matlab/configCADynTurb.m` | Template for user config; real one is `matlab/my_configCADynTurb.m` (gitignored, auto-appended by setup with `setenv(...)` lines). |
 | `matlab/setup/` | `check_install*` / `verify*` per dependency (`check_installROSCO` only on demand), `makeRefSim` (OpenFAST reference runs), `setMexCompiler`, `askYesNo`. |
 | `matlab/gen/` | Parameter extraction + code generation + compilation (core pipeline). |
@@ -104,21 +106,27 @@ Header keys: `STATES`, `INPUTS`, `OUTPUTS`, `EXTERNAL` (functions implemented in
 5. `sim_standalone(sim_T1, ref.fst, ..., DISCON dll)` compares classic DISCON vs MPC.
 Scripts: `_tracking_ocp` (open-loop OCP), `_tracking_mpc[_ekf]` (MATLAB loop), `_tracking_dll[_matlab]` (compiled DLL), `testFAST2CADynTurb_T1_opt.m`. `compileAcados` builds `sim_<NAME>_acados` from `model/<NAME>/sim_<NAME>_acados.cpp`.
 
-## Sibling repositories (cloned to `../` by `check_installRepositories`, added by `set_path.m`)
-All paths are relative to `CADynTurb_dir/..`; the repo **must** sit next to them and its path must not contain spaces/non-ASCII.
+## Repositories in `external/` (git submodules)
+Each commit of CADynTurb fixes the commits of these repositories (`.gitmodules`, `git submodule status`). `externalDir('CADyn', 'src')` is the only place that knows the paths; `set_path.m` adds them. The path of CADynTurb must not contain spaces/non-ASCII.
+
+- `check_installRepositories` (in the setup) fetches missing submodules and warns if one has another commit than expected; it never changes an existing one. By hand: `git submodule update --init --recursive`.
+- acados is large (128 MB) and only needed for the MPC. `update = none` in `.gitmodules` excludes it from the command above; `setupCADynTurb(true)` fetches and builds it (`check_installAcados`). If `ACADOS_INSTALL_DIR` is set in `my_configCADynTurb.m`, that build is used instead, so several copies or worktrees of CADynTurb can share one.
+- Each worktree has its own submodules. `git worktree remove` needs `--force` then: check for changes in `external/` first.
+- Changing one of the repositories: a submodule has no branch checked out, so first `git -C external/CADyn switch master`, commit and push there, then `git add external/CADyn` and commit in CADynTurb. Before CADynTurb is published: `checkSubmodulesPublic` (in `matlab/setup`).
+- After a change of CADyn, `genCode` and `genAcadosModel` generate all models again and `compileModel` compiles them again (`newestFile`).
 
 | Repo (path added) | Used for | Key entry points used here |
 |---|---|---|
-| **CADyn** (`../CADyn/gen`; C++ `../CADyn/src` via include flags; `cagem_path=../CADyn/gen/cagem.mac`) | Symbolic multibody EOM generator (Maxima) + C++ solvers | `makeCAGEM` (genCode), `makeCADynMex` (compileModel), `templates/cadyn_*.tem`; `src/NewmarkBeta.hpp`, `RK1condensed.hpp`, `CADyn_mex.cpp`, `CADyn_RK1condensed_mex.cpp`, `CADyn_descriptor_mex.cpp`, `CADynEKF_mex.hpp`, `CADynEKF_RK1_mex.cpp`, `EKF.hpp`, `EKF_autotune.hpp` |
-| **FEMBeam** (`../FEMBeam`) | Beam FE → modal Standard Input Data (SID) | `FEMBeam2SID`, `write_sid_maxima` (writes `tw_sid.mac`/`bd_sid.mac` or param `.m`), `load2struct` |
+| **CADyn** (`external/CADyn/gen`; C++ `external/CADyn/src` via include flags; `cagem_path=external/CADyn/gen/cagem.mac`) | Symbolic multibody EOM generator (Maxima) + C++ solvers | `makeCAGEM` (genCode), `makeCADynMex` (compileModel), `templates/cadyn_*.tem`; `src/NewmarkBeta.hpp`, `RK1condensed.hpp`, `CADyn_mex.cpp`, `CADyn_RK1condensed_mex.cpp`, `CADyn_descriptor_mex.cpp`, `CADynEKF_mex.hpp`, `CADynEKF_RK1_mex.cpp`, `EKF.hpp`, `EKF_autotune.hpp` |
+| **FEMBeam** (`external/FEMBeam`) | Beam FE → modal Standard Input Data (SID) | `FEMBeam2SID`, `write_sid_maxima` (writes `tw_sid.mac`/`bd_sid.mac` or param `.m`), `load2struct` |
 | **matlab-toolbox** (OpenFAST; `FAST2MATLAB`, `MATLAB2FAST`, `Utilities`, `Utilities/compatibility`) | OpenFAST file I/O | `FAST2Matlab`, `Matlab2FAST`, `GetFASTPar`, `SetFASTPar`, `GetFASTPar_Subfile`, `GetFullFileName`, `ReadFASTbinary/text`, `readfile_BTS/WND` |
-| **AMPoWS** (`../AMPoWS/Matlab/pre_processing`) | Batch OpenFAST case generation from Excel (+ IECWind submodule) | `openFAST_preprocessor(xlsx, openfast, turbsim)`, `makeCoherentBTS` (only in `makeRefSim`) |
-| **CADynM** (optional, `../CADynM/toolbox[/utils]`) | Experimental MATLAB-symbolic replacement for CAGEM | `MultiBodySystem`, `RigidBody`, `ElasticBody`, `SID`, `Parameters`, `makeCADynM` (via `genCodeM`); used by `model*/model<NAME>.m` and `testFAST2CADynTurbM_*.m` |
-| **MAMaS** (optional, `../MAMaS/toolbox`) | MATLAB↔Maxima bridge used by CADynM | `MaximaInterface`, `import MAMaS.*` |
-| **acados** (`$ACADOS_INSTALL_DIR`, default `../acados`, v0.6.2; paths `interfaces/acados_matlab_octave`, `external/casadi-matlab`, `examples/.../getting_started`) | OCP/sim solvers + CasADi | `AcadosOcp`, `AcadosOcpSolver`, `AcadosSim`; C libs `acados`, `hpipm`, `blasfeo` linked into MPC DLL |
+| **AMPoWS** (`external/AMPoWS/Matlab/pre_processing`) | Batch OpenFAST case generation from Excel (+ IECWind submodule) | `openFAST_preprocessor(xlsx, openfast, turbsim)`, `makeCoherentBTS` (only in `makeRefSim`) |
+| **CADynM** (`external/CADynM/toolbox[/utils]`) | Experimental MATLAB-symbolic replacement for CAGEM | `MultiBodySystem`, `RigidBody`, `ElasticBody`, `SID`, `Parameters`, `makeCADynM` (via `genCodeM`); used by `model*/model<NAME>.m` and `testFAST2CADynTurbM_*.m` |
+| **MAMaS** (`external/MAMaS/toolbox`) | MATLAB↔Maxima bridge used by CADynM | `MaximaInterface`, `import MAMaS.*` |
+| **acados** (`$ACADOS_INSTALL_DIR`, default `external/acados`, v0.6.2; paths `interfaces/acados_matlab_octave`, `external/casadi-matlab`, `examples/.../getting_started`) | OCP/sim solvers + CasADi | `AcadosOcp`, `AcadosOcpSolver`, `AcadosSim`; C libs `acados`, `hpipm`, `blasfeo` linked into MPC DLL |
 
 ## Setup & environment
-`setupCADynTurb(acados_wanted=false)` is idempotent per MATLAB session (`CADYNTURB_SETUP` = `SUCCESS` / `SUCCESS_WITH_ACADOS`). Order: `my_configCADynTurb` → `checkMatlabLib` (Linux: offers to rename MATLAB's `libstdc++`; errors under `matlab -batch` if the lib is present) → repos → Maxima → compiler → AeroDyn driver → Eigen3 → [git, acados] → `set_path` → optional OpenFAST/TurbSim/DISCON + `makeRefSim` (skip with `NO_REF_SIM=true`) → `setMexCompiler` → `check_installDISCONmex` → acados linker env (rpath / `acados_env_variables_windows`). Interactive (`askYesNo`, `uigetdir`): **not suitable for unattended runs on a fresh machine**.
+`setupCADynTurb(acados_wanted=false)` is idempotent per MATLAB session (`CADYNTURB_SETUP` = `SUCCESS` / `SUCCESS_WITH_ACADOS`). Order: `my_configCADynTurb` → `checkMatlabLib` (Linux: offers to rename MATLAB's `libstdc++`; errors under `matlab -batch` if the lib is present) → git → repos → Maxima → compiler → AeroDyn driver → Eigen3 → [acados] → `set_path` → optional OpenFAST/TurbSim/DISCON + `makeRefSim` (skip with `NO_REF_SIM=true`) → `setMexCompiler` → `check_installDISCONmex` → acados linker env (rpath / `acados_env_variables_windows`). Interactive (`askYesNo`, `uigetdir`): **not suitable for unattended runs on a fresh machine**.
 
 Env vars: `maxima_path`, `cagem_path`, `EIGEN3`, `CPP` (selected mex C++ compiler), `AD_DRIVER`, `OPENFAST`, `TURBSIM`, `ACADOS_INSTALL_DIR`, `ACADOS_MEX_FLAGS`, `LD_RUN_PATH`, `ENV_RUN`, `NO_REF_SIM`, `CADYNTURB_DIR`, `CADYNTURB_SETUP`. Base-workspace var `CADynTurb_dir` is also assigned.
 
@@ -134,4 +142,4 @@ Env vars: `maxima_path`, `cagem_path`, `EIGEN3`, `CPP` (selected mex C++ compile
 - Aero external behaviour: `simulator/aerodynamics.hpp` (C++) and `model/*/<NAME>_acados_external.m` (CasADi) – keep consistent.
 - New parameters from OpenFAST: `matlab/gen/FAST2CADynTurb.m` (+ `EXT_PARAM` in `.mac`).
 - Output channel mapping: `simulator/simulator_*_sensors.hpp` and `matlab/sim_data/convertFAST_CADyn.m`.
-- Code generator internals/templates: sibling repo `CADyn/gen` (not this repo).
+- Code generator internals/templates: `external/CADyn/gen` (submodule).
