@@ -8,28 +8,20 @@ if ~isempty(getenv('OPENFAST'))
         setenv('OPENFAST', '')
     end
 end
+if isempty(getenv('OPENFAST')) && isunix
+    % maybe already built for the AeroDyn driver
+    built = fullfile(CADynTurb_dir, '..', 'OpenFAST_v5.0.1', 'build', 'glue-codes', 'openfast', 'openfast');
+    if isfile(built) && verifyOpenFAST(built)
+        openfast_path = built;
+        setenv('OPENFAST', openfast_path)
+        writelines("setenv('OPENFAST', '" + openfast_path + "')", fullfile(CADynTurb_dir, 'matlab', 'my_configCADynTurb.m'), 'WriteMode', 'append');
+    end
+end
 if isempty(getenv('OPENFAST'))
     if ispc
         tf_install = askYesNo('You need to have OpenFAST v5.0.1 on your system. Do you want to download that automatically?', true);
     else
         tf_install = askYesNo('You need to have OpenFAST v5.0.1 on your system. Do you want to clone the repository and build it automatically?', true);
-    end
-    if tf_install
-        if isunix
-            [res, msg] = system('grep MemTotal /proc/meminfo');
-            tokens = regexp(msg, '(\d+)', 'match');
-            if res~=0 || isempty(tokens)
-                warning('Could not determine our RAM. You could be in trouble compiling OpenFAST.');
-            else
-                kb = str2double(tokens{1});
-                if kb < 15 * 1024^2
-                    tf_continue = askYesNo('It seems you have less than 16GB of RAM. You will probably have trouble to compile OpenFAST, MATLAB may crash. Do you want to continue?', false);
-                    if ~tf_continue
-                        tf_install = false;
-                    end
-                end
-            end
-        end            
     end
     if ~tf_install
         tf_choose = askYesNo('Do you want to choose the path to the OpenFAST version 5.0.1 executable?', true);
@@ -41,50 +33,8 @@ if isempty(getenv('OPENFAST'))
             websave(openfast_path, 'https://github.com/OpenFAST/openfast/releases/download/v5.0.1/OpenFAST_Double_Release.exe');
             fprintf('Done.\n')
         else
-            [res, ~] = system('git --version');
-            git_installed= res==0;
-            [res, ~] = system('cmake --version');
-            cmake_installed= res==0;
-            [res, ~] = system('gfortran-10 --version');
-            gfortran_installed= res==0;
-            [res, ~] = system('g++ --version');
-            gpp_installed= res==0;
-            [res, ~] = system('dpkg -s libblas-dev');
-            libblas_installed= res==0;
-            [res, ~] = system('dpkg -s liblapack-dev');
-            liblapack_installed= res==0;
-            [res, ~] = system('dpkg -s libflame-dev');
-            libflame_installed= res==0;
-            if ~git_installed || ~cmake_installed || ~gfortran_installed || ~gpp_installed || ~libblas_installed || ~liblapack_installed || ~libflame_installed
-                fprintf('Installing prerequisits for building OpenFAST... ')
-                system([
-                    'env -u LD_LIBRARY_PATH x-terminal-emulator -e ', ...
-                    'bash -lc "sudo apt update && sudo apt install git cmake libblas-dev liblapack-dev libflame-dev gfortran-10 g++"'
-                ]);
-                fprintf('Done.\n')
-            end
-            % its own folder, because an existing clone may have another version
-            if ~exist(fullfile(CADynTurb_dir, '..', 'OpenFAST_v5.0.1', '.git'), 'dir')
-                fprintf('Cloning openfast repository ... ')
-                system(['git clone --depth 1 -b v5.0.1 https://github.com/OpenFAST/openfast.git "' fullfile(CADynTurb_dir, '..', 'OpenFAST_v5.0.1') '"']);
-                fprintf('Done.\n')
-            end
-            fprintf('Starting build process ... ')
-            build_dir = fullfile(CADynTurb_dir, '..', 'OpenFAST_v5.0.1', 'build');
-            [~, ~] = mkdir(build_dir);
-            old_dir = pwd;
-            cd(build_dir);
-            system('env -u LD_LIBRARY_PATH cmake -DDOUBLE_PRECISION=ON ..');
-            system('env -u LD_LIBRARY_PATH make openfast turbsim aerodyn_driver -j4');
-            openfast_path = fullfile(build_dir, 'glue-codes', 'openfast', 'openfast');
-
-            build_dir = fullfile(CADynTurb_dir, '..', 'OpenFAST_v5.0.1', 'share', 'discon', 'build');
-            [~, ~] = mkdir(build_dir);
-            cd(build_dir);
-            system('env -u LD_LIBRARY_PATH cmake ..');
-            system('env -u LD_LIBRARY_PATH make');
-            cd(old_dir)
-            fprintf('Done.\n')
+            build_dir = buildOpenFAST(CADynTurb_dir);
+            if ~isempty(build_dir), openfast_path = fullfile(build_dir, 'glue-codes', 'openfast', 'openfast'); end
         end
     end
     if tf_install || tf_choose

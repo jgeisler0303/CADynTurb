@@ -9,8 +9,27 @@ if ~isempty(AD_driver)
         setenv('AD_DRIVER', '')
     end
 end
+if isempty(AD_driver) && isunix
+    % a build of OpenFAST contains the driver
+    built = fullfile(CADynTurb_dir, '..', 'OpenFAST_v5.0.1', 'build', 'modules', 'aerodyn', 'aerodyn_driver');
+    tf_built = isfile(built) && verifyAD_driver(built);
+    if ~tf_built && ~askYesNo('You need to have the AeroDyn standalone driver v5.0.1. Do you want to download it? Otherwise you can compile OpenFAST, which contains it and which you need for reference simulations.', true)
+        if askYesNo('Do you want to clone the OpenFAST repository and build it automatically? This takes several minutes.', true)
+            tf_built = ~isempty(buildOpenFAST(CADynTurb_dir)) && verifyAD_driver(built);
+            if ~tf_built, fprintf('OpenFAST was not built successfully.\n'), end
+        end
+        tf_install = false;
+    else
+        tf_install = ~tf_built;
+    end
+    if tf_built
+        AD_driver = built;
+        setenv('AD_DRIVER', AD_driver)
+        writelines("setenv('AD_DRIVER', '" + AD_driver + "')", fullfile(CADynTurb_dir, 'matlab', 'my_configCADynTurb.m'), 'WriteMode', 'append');
+    end
+end
 if isempty(AD_driver)
-    tf_install = askYesNo('You need to have the AeroDyn standalone driver v5.0.1. Do you want to download it automatically?', true);
+    if ispc, tf_install = askYesNo('You need to have the AeroDyn standalone driver v5.0.1. Do you want to download it automatically?', true); end
     if ~tf_install
         tf_choose = askYesNo('Do you want to choose the path to the AeroDyn standalone driver executable?', true);
     end

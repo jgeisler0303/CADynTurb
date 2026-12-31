@@ -14,7 +14,7 @@ else
         if tf_install
             system([
                 'env -u LD_LIBRARY_PATH x-terminal-emulator -e ', ...
-                'bash -lc "sudo apt update && sudo apt install build-essential gfortran-10"'
+                'bash -lc "sudo apt update && sudo apt install build-essential gfortran"'
             ]);
         else
             error(['Please setup up the gcc/g++ compiler manually.' newline ...
