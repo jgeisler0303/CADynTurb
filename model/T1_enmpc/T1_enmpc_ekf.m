@@ -21,7 +21,7 @@ if ischar(sim_files), sim_files= {sim_files}; end
 param= g.param;
 lambda= 1:0.2:13; theta= -1.5:0.5:45;
 [L, T]= ndgrid(lambda, theta);
-param.cm_lut= aeroCoeff(param.aero, L, T)./L; param.ct_lut= aeroCoeff(param.aero_ct, L, T);
+param.cm_lut= aeroCoeff(param.aero_cp, L, T)./L; param.ct_lut= aeroCoeff(param.aero_ct, L, T);
 param.lambdaMin= lambda(1); param.lambdaMax= lambda(end); param.lambdaStep= 0.2;
 param.thetaMin= theta(1); param.thetaMax= theta(end); param.thetaStep= 0.5;
 

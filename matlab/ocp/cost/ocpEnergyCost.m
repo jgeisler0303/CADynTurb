@@ -5,7 +5,7 @@ function def= ocpEnergyCost(def, lambda_E, P_aero)
 % rated wind speed (it can be sold later) and 0 above (see ocpStoredEnergyValue, ocpStoredEnergyValueTurb).
 %
 % lambda_E  number, or 'parameter': parameter 'lambda_E' that can be set for every solution (default value 1)
-% P_aero    'free_wind' (default): power coefficient table param.aero (see aeroCoeff) at the wind speed vwind, without the
+% P_aero    'free_wind' (default): power coefficient table param.aero_cp (see aeroCoeff) at the wind speed vwind, without the
 %           movement of the tower. Needs the model output pitch_deg and the state phi_rot_d.
 %           'relative_wind': def.outputs.P_aero, the power of the model's rotor torque. With a moving tower the optimizer
 %           can then increase the apparent wind by moving the tower.
@@ -20,7 +20,7 @@ switch P_aero
         p= @(n) def.model.p(def.p_idx.(n));
         v= p('vwind');
         lambda= def.model.x(find(strcmp(def.x_names, 'phi_rot_d')))*p('Rrot')/v;
-        P= p('rho')/2*p('Arot')*v^3*aeroCoeff(def.param.aero, lambda, def.outputs.pitch_deg);
+        P= p('rho')/2*p('Arot')*v^3*aeroCoeff(def.param.aero_cp, lambda, def.outputs.pitch_deg);
     case 'relative_wind'
         P= def.outputs.P_aero;
     otherwise
