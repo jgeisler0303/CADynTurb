@@ -51,10 +51,9 @@ p= acados_params(parameter_names, param);
 fun_E = Function('funE', {model.x, model.u, model.p}, {model.E});
 fun_f = Function('funf', {model.x, model.u, model.p}, {model.f_descr_expr});
 
-% fast_file= fullfile(CADynTurb_dir, 'ref_sim/sim_no_inflow/impulse_URef-12_maininput.fst');
 % wind_dir= '';
-fast_file= fullfile(CADynTurb_dir, 'ref_sim/sim_dyn_inflow/1p1_NacYaw-0_URef-12_maininput.fst');
-wind_dir= fullfile(CADynTurb_dir, 'ref_sim/wind');
+fast_file= fullfile(refSimSetDir('5MW-standard'), 'sim', '1p2_URef-13_maininput.fst');
+wind_dir= fullfile(refSimSetDir('5MW-standard'), 'wind');
 
 d_FAST= loadData(fast_file);
 

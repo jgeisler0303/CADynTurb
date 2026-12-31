@@ -17,9 +17,9 @@ cfg_dir= fullfile(run_dir, 'config'); log_dir= fullfile(run_dir, 'log'); mkdir(c
 
 %% Simulations with OpenFAST and the standard controller at 8, 13 and 18 m/s
 v= [8 13 18];
-if ~isfolder(refSimSetDir('5MW-examples')), makeRefSimSet(fullfile(cdt_dir, 'ref_sim', 'openFAST_config_examples.xlsx'), '5MW-examples'), end
+if ~isfolder(refSimSetDir('5MW-standard')), makeRefSimSet(fullfile(cdt_dir, 'ref_sim', 'openFAST_config_standard.xlsx'), '5MW-standard'), end
 ref= cell(size(v));
-for i= 1:numel(v), r= getRefSimSet('5MW-examples', sprintf('1p2_URef-%d_maininput.fst', v(i))); ref{i}= r.files{1}; end
+for i= 1:numel(v), r= getRefSimSet('5MW-standard', sprintf('1p2_URef-%d_maininput.fst', v(i))); ref{i}= r.files{1}; end
 
 %% MPC, Kalman filter and DLL
 D= T1_enmpc_dll(T1_enmpc_settings(fst_file), fst_file, out_dir, ref); s= D.s;
@@ -36,7 +36,7 @@ for i= 1:numel(v)
 end
 
 %% OpenFAST with the MPC, in the same wind
-S= deriveSimSet('5MW-examples', fullfile(run_dir, 'sim'), struct('v', v, 'dll', D.build.dll, 'infile', cfg_file));
+S= deriveSimSet('5MW-standard', fullfile(run_dir, 'sim'), struct('v', v, 'dll', D.build.dll, 'infile', cfg_file));
 
 %% Results
 % The first 30 s are left out: the MPC starts from the measurements, and OpenFAST reports the torque 0 in the first step.

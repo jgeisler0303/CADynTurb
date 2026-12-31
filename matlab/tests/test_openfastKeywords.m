@@ -15,7 +15,7 @@ for f= dir(fullfile(repo, 'ref_sim', 'openFAST_config_*.xlsx'))'
 end
 
 %% a column with an old keyword is an error
-f= copy_config(repo, d, 'openFAST_config_examples.xlsx');
+f= copy_config(repo, d, 'openFAST_config_standard.xlsx');
 H= readcell(f, 'Sheet', 'DLC_List', 'Range', '1:1');
 H(cellfun(@(x) all(ismissing(x)), H))= {''};
 H{strcmp(H, 'DBEMT_Mod')}= 'WakeMod';

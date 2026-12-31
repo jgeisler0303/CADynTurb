@@ -49,7 +49,7 @@ acados_model_func= str2func([model_name '_acados']);
 
 %% Run acados simulation
 cd(gen_dir)
-fast_file= fullfile(CADynTurb_dir, 'ref_sim/sim_no_inflow/impulse_URef-12_maininput.fst');
+fast_file= fullfile(refSimSetDir('5MW-standard'), 'sim', 'impulse_URef-13_maininput.fst');
 d_FAST= loadData(fast_file);
 
 d_acados= run_acados_simulation(acados_model_solver, d_FAST, param, model_info);

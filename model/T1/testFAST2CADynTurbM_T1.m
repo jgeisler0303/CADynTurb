@@ -57,8 +57,7 @@ plot_timeseries_multi({d_sim, d_mex, d_mexM}, {'RAWS', 'BlPitchC', 'LSSTipVxa', 
 
 %% compare stand-alone RK1 simulator with OpenFAST
 cd(gen_dir_m)
-fast_file= fullfile(CADynTurb_dir, 'ref_sim/sim_dyn_inflow/impulse_URef-12_maininput.fst');
-% fast_file= fullfile(CADynTurb_dir, 'ref_sim/sim_no_inflow/impulse_URef-12_maininput.fst');
+fast_file= fullfile(refSimSetDir('5MW-standard'), 'sim', 'impulse_URef-13_maininput.fst');
 d_FAST= loadData(fast_file);
 
 [~, base_file]= fileparts(fast_file);

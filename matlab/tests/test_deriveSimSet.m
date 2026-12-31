@@ -8,9 +8,8 @@ c_env = onCleanup(@() cellfun(@setenv, v, old));
 setenv('CADYNTURB_RESULTS_DIR', root), setenv('OPENFAST', 'true'), setenv('TURBSIM', 'true')   % not called for simulations
 
 % configuration with two wind seeds at 8, 10 and 12 m/s and a start value per wind speed
-C = readcell(fullfile(cdt, 'ref_sim', 'openFAST_config_no_inflow.xlsx'), 'Sheet', 'config');
+C = readcell(fullfile(cdt, 'ref_sim', 'openFAST_config_standard.xlsx'), 'Sheet', 'config');
 C(cellfun(@(x) all(ismissing(x)), C)) = {''};
-C(2:8, 2) = strrep(C(2:8, 2), '../', './'); C{10, 2} = './sim'; C{11, 2} = './wind';
 H = {'DLC Group', 'Wind-Type', 'Wind-Speed', 'Wind-Class', 'Turb-Class', 'Wind-Slope', 'Shear-Exp', 'Duration', 'Transient-Event-Time', 'Seed', 'Seperator', 'DT', 'RotSpeed'};
 row = @(k) {sprintf('1p2k%d', k), sprintf('NTM:k%d', k), '<!URef>8:2:12', '1', 'A', '', '', '20', '', sprintf('<URef>[%d %d %d]', 100*k + (1:3)), '', '0.01', '<URef>[9 11 12]'};
 xlsx = fullfile(root, 'config.xlsx');
