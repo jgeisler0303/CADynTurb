@@ -1,5 +1,5 @@
 function s= turbineLimits5MW(fst_file)
-% Limits of the NREL 5 MW turbine as used by its OpenFAST controller (DISCON.F90 of OpenFAST v3.3.0), as OcpSettings.
+% Limits of the NREL 5 MW turbine as used by its OpenFAST controller (DISCON.F90 of OpenFAST v5.0.1), as OcpSettings.
 % Gearbox ratio and generator efficiency are read from the ElastoDyn and ServoDyn files of fst_file.
 %
 % omega: rotor speed (rad/s); Tgen, P_gen: torque and mechanical power of the generator; pitch: positive to feather (rad)

@@ -30,6 +30,8 @@
 %       dT          (default: 0.01)
 %                   time interval for aerodynamic calculations
 %       Tmax        (default: 0.01) end time for the simulations
+%       UA_Mod      (default: 0) unsteady airfoil model; other keywords of the AeroDyn
+%                   file: DBEMT_Mod (0), AoA34 (to match UA_Mod), TwrPotent, TwrShadow, TwrAero
 %
 % Outputs:
 %   aerofields  structure of aerodynamic fields
@@ -67,8 +69,12 @@ fst_dir= fileparts(FST_file);
 
 AD_file= strrep(GetFASTPar(FST, 'AeroFile'), '"', '');
 adDataOut= FAST2Matlab(fullfile(fst_dir, AD_file));
-adDataOut= setParam(adDataOut, 'WakeMod', 1, param);
-adDataOut= setParam(adDataOut, 'AFAeroMod', 1, param);
+adDataOut= setParam(adDataOut, 'Wake_Mod', 1, param);
+adDataOut= setParam(adDataOut, 'DBEMT_Mod', 0, param);
+adDataOut= setParam(adDataOut, 'UA_Mod', 0, param);
+% unsteady airfoils need the angle of attack at 3/4 chord, steady ones at the aerodynamic center
+AoA34= {'False', 'True'};
+adDataOut= setParam(adDataOut, 'AoA34', AoA34{1 + (GetFASTPar(adDataOut, 'UA_Mod') > 0)}, param);
 adDataOut= setParam(adDataOut, 'TwrPotent', 0, param);
 adDataOut= setParam(adDataOut, 'TwrShadow', '0', param);
 adDataOut= setParam(adDataOut, 'TwrAero', 'False', param);
@@ -95,7 +101,7 @@ Matlab2FAST(FST, FST_file, fst_tfile)
 c= onCleanup(@()delete_temp({ad_tpath, ed_tpath, fst_tfile}));
 
 aerodyndata= aerodynAeroField(LAM, TH, fst_tfile, outputs, param);
-% steady state = last sample; models with states (e.g. AFAeroMod 2 with a longer Tmax) need time
+% steady state = last sample; models with states (e.g. UA_Mod 3 with a longer Tmax) need time
 % to settle, the default Tmax gives a single sample
 for i= 1:numel(aerodyndata)
     for fn= fieldnames(aerodyndata)'
@@ -171,4 +177,4 @@ if isfield(param, label)
 else
     val= default;
 end
-data= SetFASTPar(data, label, val);
+data= setExistingFASTPar(data, label, val);

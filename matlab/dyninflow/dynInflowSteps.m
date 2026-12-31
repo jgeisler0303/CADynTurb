@@ -5,7 +5,7 @@ function S= dynInflowSteps(fst_file, P, opts)
 % fst_file  OpenFAST main input file (AeroDyn/ElastoDyn files are only read)
 % P         table with variables lam0, th0, v0, lam1, th1, v1 (TSR, deg, m/s), one row per step
 % opts      .t_step  step time (s), default 10; .t_end default 50; .dt default 0.05
-%           .set     AeroDyn overrides (aerodynSim), default WakeMod 2, AFAeroMod 1
+%           .set     AeroDyn overrides (aerodynSim), default DBEMT_Mod 2, UA_Mod 0, AoA34 False
 %           .ideal   default true (rotor of the quasi-steady tables)
 %           .dt_out  sampling of the stored series (s), default 0.1
 %
@@ -15,7 +15,7 @@ function S= dynInflowSteps(fst_file, P, opts)
 %
 % Runs in parallel only on an already open pool (the caller sizes it); serially otherwise.
 if nargin < 3, opts= struct(); end
-o= struct('t_step', 10, 't_end', 50, 'dt', 0.05, 'set', struct('WakeMod', '2', 'AFAeroMod', '1'), ...
+o= struct('t_step', 10, 't_end', 50, 'dt', 0.05, 'set', struct('DBEMT_Mod', '2', 'UA_Mod', '0', 'AoA34', 'False'), ...
     'ideal', true, 'dt_out', 0.1);
 for f= fieldnames(opts)', o.(f{1})= opts.(f{1}); end
 

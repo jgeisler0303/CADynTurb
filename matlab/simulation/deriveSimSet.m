@@ -111,6 +111,7 @@ writelines([sprintf("created: %s", string(datetime('now', 'Format', 'yyyy-MM-dd 
     "derived from: " + string(src_dir); "controller: " + string([dn de]) + " sha256 " + sha256(o.dll)], ...
     fullfile(set_dir, 'provenance.txt'))
 
+checkSimSetConfig(cfg_file)
 openFAST_preprocessor(cfg_file, getenv('OPENFAST'), getenv('TURBSIM'));
 S.set_dir = set_dir; S.sim_dir = fullfile(set_dir, sim_rel); S.ctrl_dir = ctrl_dir;
 S.cases = arrayfun(@(v, g) fullfile(S.sim_dir, sprintf('%s-v%g_maininput.fst', groups{g}, v)), cv, cg, 'UniformOutput', false);

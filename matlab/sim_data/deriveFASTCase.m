@@ -9,7 +9,7 @@ function C= deriveFASTCase(fst_src, out_dir, opts)
 %                      OutList if missing; modules 'ED', 'SrvD', 'AD', 'IfW'
 %           .TMax      simulation length (s); default: the source's
 %           .set       struct, module name -> struct of input key -> value (char), set in that
-%                      module's file, e.g. set.AD.WakeMod = '1'; modules as add_out; for keys that
+%                      module's file, e.g. set.AD.DBEMT_Mod = '2'; modules as add_out; for keys that
 %                      are no field names (PreCone(1)) a cell array {key, value; ...} instead;
 %                      module 'FST' sets keys of the main file (e.g. DT, NumCrctn)
 %

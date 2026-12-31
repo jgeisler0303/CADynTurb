@@ -6,4 +6,4 @@ msg_lines = splitlines(msg);
 %         error('There is a problem with the AeroDyn standalone driver executable. The cause is often that the libiomp5md.dll from the Intel Fortran compiler cannot be found. Try to copy the DLL into the directory of the AeroDyn program, it should be somewhere in the folders "C:\Program Files (x86)\Common Files\intel" or "C:\Program Files (x86)\Intel\oneAPI\compiler".')
 %     end
 % end
-correct = res==0 && contains(msg_lines{12}, 'AeroDyn_driver-v3.3.0');
+correct = res==0 && numel(msg_lines) >= 12 && contains(msg_lines{12}, 'AeroDyn_driver-v5.0.1');

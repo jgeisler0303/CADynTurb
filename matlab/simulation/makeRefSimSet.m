@@ -50,9 +50,14 @@ copyfile(opts.TurbineDir, fullfile(set_dir, turbine_name))
 copyfile(opts.OutList, fullfile(set_dir, 'OutListParameters.xlsx'))
 copyfile(config_xlsx, fullfile(set_dir, 'openFAST_config.xlsx'))
 
+if opts.Run && ~(verifyOpenFAST(openfast_exe) && verifyTurbSim(turbsim_exe))
+    error('makeRefSimSet:version', ['CADynTurb needs OpenFAST and TurbSim 5.0.1. OPENFAST or TURBSIM in my_configCADynTurb.m is another version:\n  %s\n  %s\n' ...
+        'Remove both lines there and run check_installOpenFAST and check_installTurbSim with the folder of CADynTurb as argument to install them.'], openfast_exe, turbsim_exe)
+end
 writeProvenance(fullfile(set_dir, 'provenance.txt'), cdt_dir, config_xlsx, ...
     fullfile(set_dir, turbine_name, 'DISCON.dll'), openfast_exe, turbsim_exe)
 
+checkSimSetConfig(fullfile(set_dir, 'openFAST_config.xlsx'))
 openFAST_preprocessor(fullfile(set_dir, 'openFAST_config.xlsx'), openfast_exe, turbsim_exe);
 
 if opts.Run
