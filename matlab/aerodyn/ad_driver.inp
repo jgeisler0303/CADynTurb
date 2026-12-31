@@ -20,18 +20,21 @@ False           Echo         - Echo input parameters to "<rootname>.ech"?
         9.0      HWindSpeed  - Horizontal wind speed   [used only when CompInflow=0 and AnalysisType=1] (m/s)
         140      RefHt       - Reference height for horizontal wind speed [used only when CompInflow=0]  (m)
        0.10      PLExp       - Power law exponent   [used only when CompInflow=0 and AnalysisType=1]                        (-)
+----- SeaState Data [used only when MHK = 1 or 2] ---------------------------------------
+          0     CompSeaSt              - Compute wave velocities (switch) {0=No Waves; 1=SeaState}
+"unused"        SeaStFile              - Name of the SeaState input file [used only when CompSeaSt=1]
 ----- Turbine Data ----------------------------------------------------------------------
 1               NumTurbines  - Number of turbines
 ----- Turbine(1) Geometry ---------------------------------------------------------------
         True    BasicHAWTFormat(1) - Flag to switch between basic or generic input format {True: next 7 lines are basic inputs, False: Base/Twr/Nac/Hub/Bld geometry and motion must follow}
-       0,0,0    BaseOriginInit(1) - Coordinate of tower base in base coordinates (m)
-           3    NumBlades(1)    - Number of blades (-)
-          3.    HubRad(1)       - Hub radius (m)
-      140.82513 HubHt(1)        - Hub height (m)
-          -7    Overhang(1)     - Overhang (m)
-          -6    ShftTilt(1)     - Shaft tilt (deg)
-          -4    Precone(1)      - Blade precone (deg)
-     3.09343    Twr2Shft(1)     - Vertical distance from the tower-top to the rotor shaft (m)
+        0,0,0    BaseOriginInit(1) - Coordinate of tower base in base coordinates (m)
+            3    NumBlades(1)    - Number of blades (-)
+           1.5   HubRad(1)       - Hub radius (m)
+        89.5626  HubHt(1)        - Hub height (m)
+       -5.0191   Overhang(1)     - Overhang (m)
+           -5    ShftTilt(1)     - Shaft tilt (deg)
+         -2.5   Precone(1)      - Blade precone (deg)
+      1.96256   Twr2Shft(1)     - Vertical distance from the tower-top to the rotor shaft (m)
 ----- Turbine(1) Motion [used only when AnalysisType=1] ---------------------------------
 0               BaseMotionType(1)      - Type of motion prescribed for this base {0: fixed, 1: Sinusoidal motion, 2: arbitrary motion} (flag)
 1               DegreeOfFreedom(1)     - {1:xt, 2:yt, 3:zt, 4:theta_xt, 5:theta_yt, 6:theta_zt} [used only when BaseMotionType=1] (flag)

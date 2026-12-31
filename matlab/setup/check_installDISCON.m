@@ -6,7 +6,7 @@ if ~exist(discon_path, 'file')
     else
         % We rely on check_installOpenFAST being called first and turbsim
         % already being built
-        discon_built = fullfile(CADynTurb_dir, '..', 'OpenFAST', 'share', 'discon' , 'build_330', 'DISCON.dll');
+        discon_built = fullfile(CADynTurb_dir, '..', 'OpenFAST_v5.0.1', 'share', 'discon', 'build', 'DISCON.dll');
         tf_install = exist(discon_built, 'file');
     end
     if ~tf_install
@@ -15,7 +15,7 @@ if ~exist(discon_path, 'file')
     if tf_install
         if ispc
             fprintf('Downloading DISCON.dll ... ')
-            websave(discon_path, 'https://github.com/OpenFAST/openfast/releases/download/v3.3.0/Discon.dll');
+            websave(discon_path, 'https://github.com/OpenFAST/openfast/releases/download/v5.0.1/DISCON.dll');
             fprintf('Done.\n')
         else
             copyfile(discon_built, discon_path)
@@ -24,7 +24,7 @@ if ~exist(discon_path, 'file')
     if ~tf_install && ~tf_choose
         if ispc
             error(['The download or compile the file DISCON.dll and copied it to the `5MW_Baseline` subfolder of CADynTurb. ' ...
-                'You can download it from <a href = "matlab:web(''https://github.com/OpenFAST/openfast/releases/download/v3.3.0/Discon.dll'')">here</a>.']);
+                'You can download it from <a href = "matlab:web(''https://github.com/OpenFAST/openfast/releases/download/v5.0.1/DISCON.dll'')">here</a>.']);
         else
             error(['Compile the file DISCON.dll and copied it to the `5MW_Baseline` subfolder of CADynTurb. ' ...
                 'Do this by following <a href = "matlab:web(''https://openfast.readthedocs.io/en/main/source/install/index.html#compile-from-source'')">these</a> instructions.'])

@@ -172,4 +172,4 @@ if isfield(param, label)
 else
     val= default;
 end
-data= SetFASTPar(data, label, val);
+data= setExistingFASTPar(data, label, val);

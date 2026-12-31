@@ -18,7 +18,7 @@ assert(calls() == 1 && calls() == 1)
 p= T1_enmpc_aero(struct('rho', 1), fst, d);
 assert(p.rho == 1 && max(abs(p.aero_cp.value(:) - 1)) < 1e-12)
 
-ad= fullfile(d, '5MW_Baseline', 'NRELOffshrBsline5MW_Onshore_AeroDyn15.dat');
+ad= fullfile(d, '5MW_Baseline', 'NRELOffshrBsline5MW_Onshore_AeroDyn.dat');
 txt= fileread(ad); new= regexprep(txt, '[\d.]+(\s+AirDens)', '1.1$1');
 assert(~strcmp(txt, new))
 f= fopen(ad, 'w'); fwrite(f, new); fclose(f);

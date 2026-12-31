@@ -10,7 +10,7 @@ w('m_ed.dat', {'------- ED', '"twr.dat"     TwrFile     - tower', '             
     '"BlPitch1"                - pitch', '"YawBrTDxp"               - tower top', 'END of input file'});
 w('twr.dat', {'tower'});
 w('m_ifw.dat', {'------- IfW'});
-w('m_ad.dat', {'------- AD', '          2   WakeMod      - wake model'});
+w('m_ad.dat', {'------- AD', '          2   DBEMT_Mod    - wake model'});
 w('m_srvd.dat', {'------- SrvD', '          5   PCMode       - pitch control mode', ...
     '          5   VSContrl     - torque control mode', '       94.4   GenEff       - Generator efficiency (%)', ...
     '"DISCON.dll"  DLL_FileName - controller'});
@@ -41,21 +41,21 @@ assert(any(contains(M, ['"' C.files{contains(C.files, 'srvd')} '"'])), 'main fil
 assert(isfile(fullfile(src_dir, 'm_srvd.dat')) && contains(fileread(fullfile(src_dir, 'm_srvd.dat')), '5   PCMode'), 'source changed')
 
 %% Module input override (.set): AeroDyn copied with the new value, nothing else changed
-C= deriveFASTCase(fullfile(src_dir, 'm.fst'), fullfile(d, 'out3'), struct('set', struct('AD', struct('WakeMod', '1'))));
+C= deriveFASTCase(fullfile(src_dir, 'm.fst'), fullfile(d, 'out3'), struct('set', struct('AD', struct('DBEMT_Mod', '1'))));
 assert(numel(C.files) == 2, 'set: files')
 A= readlines(C.files{contains(C.files, 'ad.dat')});
-assert(any(startsWith(strtrim(A), "1   WakeMod")) && ~any(startsWith(strtrim(A), "2   WakeMod")), 'set: WakeMod not set')
+assert(any(startsWith(strtrim(A), "1   DBEMT_Mod")) && ~any(startsWith(strtrim(A), "2   DBEMT_Mod")), 'set: DBEMT_Mod not set')
 
 %% Override as key/value cell (keys that are no field names) together with a struct-form module
 w('m_ed2.dat', {'------- ED', '       -2.5   PreCone(1)  - cone', '       -2.5   PreCone(2)  - cone', 'True          FlapDOF2    - flap'});
 M0= readlines(fullfile(src_dir, 'm.fst')); M0= replace(M0, '"m_ed.dat"', '"m_ed2.dat"'); writelines(M0, fullfile(src_dir, 'm2.fst'));
 C= deriveFASTCase(fullfile(src_dir, 'm2.fst'), fullfile(d, 'out4'), struct('set', struct('ED', {{'PreCone(1)', '0'; 'FlapDOF2', 'False'}}, ...
-    'AD', struct('WakeMod', '1'))));
+    'AD', struct('DBEMT_Mod', '1'))));
 E= readlines(C.files{contains(C.files, 'ed2.dat')});
 assert(any(startsWith(strtrim(E), "0   PreCone(1)")) && any(startsWith(strtrim(E), "-2.5   PreCone(2)")), 'cell set: PreCone')
 assert(any(startsWith(strtrim(E), "False   FlapDOF2")), 'cell set: FlapDOF2')
 A= readlines(C.files{contains(C.files, 'ad.dat')});
-assert(any(startsWith(strtrim(A), "1   WakeMod")), 'cell set: struct module')
+assert(any(startsWith(strtrim(A), "1   DBEMT_Mod")), 'cell set: struct module')
 
 %% Main-file override (FST): DT read back, modules untouched
 C= deriveFASTCase(fullfile(src_dir, 'm.fst'), fullfile(d, 'out5'), struct('set', struct('FST', struct('DT', '0.005'))));

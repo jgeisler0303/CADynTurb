@@ -70,12 +70,14 @@ end
 FST= FAST2Matlab(FST_file);
 fst_dir= fileparts(FST_file);
 
-AD_file= strrep(GetFASTPar(FST, 'AeroFile'), '"', ''));
+AD_file= strrep(GetFASTPar(FST, 'AeroFile'), '"', '');
 adDataOut= FAST2Matlab(fullfile(fst_dir, AD_file));
-adDataOut= SetFASTPar(adDataOut, 'WakeMod', 1);
-adDataOut= SetFASTPar(adDataOut, 'AFAeroMod', 1);
+adDataOut= setExistingFASTPar(adDataOut, 'Wake_Mod', 1);
+adDataOut= setExistingFASTPar(adDataOut, 'DBEMT_Mod', 0);
+adDataOut= setExistingFASTPar(adDataOut, 'UA_Mod', 0);
+adDataOut= setExistingFASTPar(adDataOut, 'AoA34', 'False');
 adDataOut= SetFASTPar(adDataOut, 'TwrPotent', 0);
-adDataOut= SetFASTPar(adDataOut, 'TwrShadow', 'False');
+adDataOut= SetFASTPar(adDataOut, 'TwrShadow', '0');
 adDataOut= SetFASTPar(adDataOut, 'TwrAero', 'False');
 ad_tfile= [AD_file '.tmp'];
 ad_tpath= fullfile(fst_dir, ad_tfile);
@@ -89,7 +91,7 @@ edDataOut= SetFASTPar(edDataOut, 'Precone(1)', 0);
 edDataOut= SetFASTPar(edDataOut, 'Precone(2)', 0);
 edDataOut= SetFASTPar(edDataOut, 'Precone(3)', 0);
 ed_tfile= [ED_file '.tmp'];
-ed_tpath= fullfile(fst_dir, ad_tfile);
+ed_tpath= fullfile(fst_dir, ed_tfile);
 FST= SetFASTPar(FST, 'EDFile', ed_tfile);
 Matlab2FAST(edDataOut, fullfile(fst_dir, ED_file), ed_tpath)
 

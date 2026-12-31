@@ -1,4 +1,4 @@
-% aerodynSim Simulate a single time series with the AeroDyn driver (v3.3)
+% aerodynSim Simulate a single time series with the AeroDyn driver (v5.0)
 %
 % Calls the AeroDyn driver (env AD_DRIVER) in time-series mode (AnalysisType 2) for given
 % sequences of uniform wind speed, rotor speed and pitch angle.
@@ -12,7 +12,7 @@
 %               only read
 %   HubHt       hub height (m); default: TowerHt + Twr2Shft from ElastoDyn (with ideal: 100)
 %   outputs     optional struct .normal, .all, .num_bld: replaces the AeroDyn OutList
-%   opts        .set    struct, AeroDyn input key -> value (char), e.g. .WakeMod = '2'
+%   opts        .set    struct, AeroDyn input key -> value (char), e.g. .DBEMT_Mod = '2'
 %               .ideal  true: the rotor of the quasi-steady coefficient tables
 %                       (aerodynAeroQSField): no tilt or precone, no tower influence; default false
 %               .work_dir  directory for all files of the run; default: a new temporary one,
@@ -56,36 +56,36 @@ end
 ED= FAST2Matlab(ED_file);
 
 driver= FAST2Matlab(fullfile(fileparts(mfilename('fullpath')), 'ad_driver.inp'));
-driver= SetFASTPar(driver, 'AnalysisType', 2);
-% v3.3 skips the case table header but not its rows when AnalysisType ~= 3
-driver= SetFASTPar(driver, 'NumCases', 0);
+driver= setExistingFASTPar(driver, 'AnalysisType', 2);
+% the driver skips the case table header but not its rows when AnalysisType ~= 3
+driver= setExistingFASTPar(driver, 'NumCases', 0);
 driver.Cases.Table= zeros(0, size(driver.Cases.Table, 2));
 % the driver's last output is at TMax - DT
-driver= SetFASTPar(driver, 'TMax', t(end)-t(1)+dt);
-driver= SetFASTPar(driver, 'DT', dt);
-driver= SetFASTPar(driver, 'AeroFile', ['"' AD_file '"']);
-driver= SetFASTPar(driver, 'FldDens', GetFASTPar(FAST2Matlab(AD_file), 'AirDens'));
-driver= SetFASTPar(driver, 'NumBlades(1)', GetFASTPar(ED, 'NumBl'));
-driver= SetFASTPar(driver, 'HubRad(1)', GetFASTPar(ED, 'HubRad'));
-driver= SetFASTPar(driver, 'Overhang(1)', GetFASTPar(ED, 'Overhang'));
-driver= SetFASTPar(driver, 'Twr2Shft(1)', GetFASTPar(ED, 'Twr2Shft'));
+driver= setExistingFASTPar(driver, 'TMax', t(end)-t(1)+dt);
+driver= setExistingFASTPar(driver, 'DT', dt);
+driver= setExistingFASTPar(driver, 'AeroFile', ['"' AD_file '"']);
+driver= setExistingFASTPar(driver, 'FldDens', GetFASTPar(FAST2Matlab(AD_file), 'AirDens'));
+driver= setExistingFASTPar(driver, 'NumBlades(1)', GetFASTPar(ED, 'NumBl'));
+driver= setExistingFASTPar(driver, 'HubRad(1)', GetFASTPar(ED, 'HubRad'));
+driver= setExistingFASTPar(driver, 'Overhang(1)', GetFASTPar(ED, 'Overhang'));
+driver= setExistingFASTPar(driver, 'Twr2Shft(1)', GetFASTPar(ED, 'Twr2Shft'));
 if opts.ideal
-    driver= SetFASTPar(driver, 'ShftTilt(1)', 0);
-    driver= SetFASTPar(driver, 'Precone(1)', 0);
+    driver= setExistingFASTPar(driver, 'ShftTilt(1)', 0);
+    driver= setExistingFASTPar(driver, 'Precone(1)', 0);
     if isempty(HubHt), HubHt= 100; end
 else
-    driver= SetFASTPar(driver, 'ShftTilt(1)', GetFASTPar(ED, 'ShftTilt'));
-    driver= SetFASTPar(driver, 'Precone(1)', GetFASTPar(ED, 'PreCone(1)'));
+    driver= setExistingFASTPar(driver, 'ShftTilt(1)', GetFASTPar(ED, 'ShftTilt'));
+    driver= setExistingFASTPar(driver, 'Precone(1)', GetFASTPar(ED, 'PreCone(1)'));
     if isempty(HubHt), HubHt= GetFASTPar(ED, 'TowerHt') + GetFASTPar(ED, 'Twr2Shft'); end
 end
-driver= SetFASTPar(driver, 'HubHt(1)', HubHt);
-driver= SetFASTPar(driver, 'RefHt', HubHt);
-driver= SetFASTPar(driver, 'OutFmt', '"ES16.6"');
-driver= SetFASTPar(driver, 'TimeAnalysisFileName', '"aerodynSim_timeseries.inp"');
+driver= setExistingFASTPar(driver, 'HubHt(1)', HubHt);
+driver= setExistingFASTPar(driver, 'RefHt', HubHt);
+driver= setExistingFASTPar(driver, 'OutFmt', '"ES16.6"');
+driver= setExistingFASTPar(driver, 'TimeAnalysisFileName', '"aerodynSim_timeseries.inp"');
 
 ts_file= fullfile(opts.work_dir, 'aerodynSim_timeseries.inp');
 fid= fopen(ts_file, 'w');
-% v3.3 reads exactly one header line (v2 had two: names and units)
+% the driver reads exactly one header line
 fprintf(fid, 'Time_[s] WndSpeed_[m/s] ShearExp_[-] RotSpd_[rpm] Pitch_[deg] Yaw_[deg]\n');
 fprintf(fid, '%.6g\t%.10g\t0\t%.10g\t%.10g\t0\n', [t(:)-t(1) WndSpeed(:) RotSpd(:) Pitch(:)]');
 fclose(fid);
