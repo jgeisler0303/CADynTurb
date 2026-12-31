@@ -27,7 +27,7 @@ Language mix: MATLAB (orchestration), Maxima (symbolic EOM), C++17 + Eigen (solv
 | `matlab/plot/` | `plot_timeseries[_cmp|_multi]` – compare timeseries collections by OpenFAST channel name. |
 | `model/<NAME>/` | One directory per model variant: `.mac`/`model<NAME>.m` definition, `_Externals.hpp`, optional `_ekf_config.m`, `_acados_external.m`, and `testFAST2CADynTurb*_<NAME>.m` demo/test scripts. Outputs go to `model/<NAME>/generated*/` (gitignored) plus `params.mat` cache. |
 | `model/run_all_tests.m` | Runs every `model/*/test*.m` (skips `untested`), logs to diary + saves figs. |
-| `model/untested/`, `model/*/untested/`, `model/T2B2cG/generated_test_newmark/` | Experimental / stale; ignore unless asked. |
+| `model/untested/`, `model/*/untested/` | Experimental / stale; ignore unless asked. |
 | `simulator/` | Hand-written C++ runtime shared by all models (see below). |
 | `5MW_Baseline/` | NREL 5MW OpenFAST input deck; `5MW_Land_DLL_WTurb.fst` is the default parameter source. `DISCON.dll` is placed here by setup (not in git). |
 | `ref_sim/` | `openFAST_config_*.xlsx` → AMPoWS generates `sim_dyn_inflow/`, `sim_no_inflow/`, `wind/` (all gitignored) containing reference OpenFAST runs (`impulse_URef-12_*`, `1p1_NacYaw-0_URef-12_*`). Legacy; uses TurbSim SMOOTH (IEC class ignored). |
