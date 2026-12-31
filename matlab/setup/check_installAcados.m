@@ -40,8 +40,9 @@ if isempty(acados_dir)
             [~, ~] = mkdir(build_dir);
             old_dir = pwd;
             cd(build_dir);
-            system('cmake -DACADOS_WITH_QPOASES=ON -DCMAKE_INSTALL_RPATH=''$ORIGIN'' ..')
-            system('make install -j4');
+            % MATLAB's own libraries in LD_LIBRARY_PATH break the system's cmake
+            system('env -u LD_LIBRARY_PATH cmake -DACADOS_WITH_QPOASES=ON -DCMAKE_INSTALL_RPATH=''$ORIGIN'' ..')
+            system('env -u LD_LIBRARY_PATH make install -j4');
             cd(old_dir)
             setenv('ENV_RUN', 'true')
             addpath(fullfile(acados_dir, 'interfaces', 'acados_matlab_octave'))
