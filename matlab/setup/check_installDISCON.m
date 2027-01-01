@@ -7,6 +7,9 @@ if ~exist(discon_path, 'file')
         % We rely on check_installOpenFAST being called first and turbsim
         % already being built
         discon_built = fullfile(CADynTurb_dir, '..', 'OpenFAST_v5.0.1', 'share', 'discon', 'build', 'DISCON.dll');
+        if ~exist(discon_built, 'file') && ~isempty(getenv('OPENFAST'))   % build of the user
+            discon_built = fullfile(fileparts(getenv('OPENFAST')), '..', '..', '..', 'share', 'discon', 'build', 'DISCON.dll');
+        end
         tf_install = exist(discon_built, 'file');
     end
     if ~tf_install
@@ -21,6 +24,11 @@ if ~exist(discon_path, 'file')
             copyfile(discon_built, discon_path)
         end
     end
+    if ~tf_install && tf_choose
+        [filename, pathname] = uigetfile('*.dll', 'Please choose the location of the DISCON.dll of OpenFAST v5.0.1.');
+        tf_choose = ~isequal(filename, 0);
+        if tf_choose, copyfile(fullfile(pathname, filename), discon_path), end
+    end
     if ~tf_install && ~tf_choose
         if ispc
             error(['The download or compile the file DISCON.dll and copied it to the `5MW_Baseline` subfolder of CADynTurb. ' ...
@@ -31,9 +39,4 @@ if ~exist(discon_path, 'file')
         end            
     end
 end
-
-
-
 end
-
-% TODO_ maybe make this more sofisticated

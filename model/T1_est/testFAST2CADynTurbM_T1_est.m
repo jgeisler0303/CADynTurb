@@ -46,11 +46,11 @@ makeCADynEKFMex([model_name '_RK1'], model_dir, gen_dir_m)
 % makeCADynMex(model_name, gen_dir_m, '', '', fullfile(CADynTurb_dir, 'simulator'))
 % makeCADynEKFMex(model_name, model_dir, gen_dir_m)
 
-%% get reference simulations 1p1
-sim_dir= fullfile(CADynTurb_dir, 'ref_sim/sim_dyn_inflow');
-wind_dir= fullfile(CADynTurb_dir, 'ref_sim/wind');
+%% get reference simulations 1p2
+sim_dir= fullfile(refSimSetDir('5MW-standard'), 'sim');
+wind_dir= fullfile(refSimSetDir('5MW-standard'), 'wind');
 
-ref_sims= get_ref_sims(sim_dir, '1p1*_maininput.fst');
+ref_sims= get_ref_sims(sim_dir, '1p2*_maininput.fst');
 
 %% run Kalman filter
 cd(gen_dir_m)
@@ -60,8 +60,8 @@ ix_vwind= find(ekf_config.estimated_states==vwind_idx);
 param.Tadapt= 30;
 param.fixedQxx= zeros(length(ekf_config.estimated_states), 1);
 
-v= 12;
-for  i= find(ref_sims.vv==v & ref_sims.yaw==0)'
+v= 13;
+for  i= find(ref_sims.vv==v)'
     d_in= loadData(ref_sims.files{i});
 
     ss1= std(d_in.Wind1VelX.Data);
@@ -78,8 +78,8 @@ model_indices_ode1
 param.Tadapt= 30;
 param.fixedQxx= zeros(nx, 1);
 
-v= 12;
-for  i= find(ref_sims.vv==v & ref_sims.yaw==0)'
+v= 13;
+for  i= find(ref_sims.vv==v)'
     d_in= loadData(ref_sims.files{i});
 
     ss1= std(d_in.Wind1VelX.Data);
@@ -92,7 +92,7 @@ end
 
 %% compare mex simulations CADyn vs CADynM
 v= 11;
-for  i= find(ref_sims.vv==v & ref_sims.yaw==0)'
+for  i= find(ref_sims.vv==v)'
     d_FAST= loadData(ref_sims.files{i});
 
     cd(gen_dir)
@@ -105,7 +105,7 @@ end
 %% compare mex simulations Newmark beta vs condensed implicit RK1
 cd(gen_dir_m)
 v= 11;
-for  i= find(ref_sims.vv==v & ref_sims.yaw==0)'
+for  i= find(ref_sims.vv==v)'
     d_FAST= loadData(ref_sims.files{i});
 
     d_sim= run_simulation(model_name, d_FAST, param);

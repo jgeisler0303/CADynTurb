@@ -142,11 +142,11 @@ ocp_solver = AcadosOcpSolver(ocp);
 
 %% Prepare MPC simulation, use a slightly more detailed model for simulation (T1B1cG), this of course, must be generated first
 % load wind data from FAST simulation
-sim_dir= fullfile(CADynTurb_dir, 'ref_sim/sim_dyn_inflow');
-ref_sims= get_ref_sims(sim_dir, '1p1*_maininput.fst');
+sim_dir= fullfile(refSimSetDir('5MW-standard'), 'sim');
+ref_sims= get_ref_sims(sim_dir, '1p2*_maininput.fst');
 % desired wind speed for simulation
-v= 12;
-i= find(ref_sims.vv==v & ref_sims.yaw==0)';
+v= 13;
+i= find(ref_sims.vv==v)';
 d_FAST= loadData(ref_sims.files{i});
 
 % load simulation model parameters

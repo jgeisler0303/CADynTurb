@@ -4,7 +4,7 @@
 % (example_T1_enmpc_dll).
 %
 % Run the whole script (F5) or section by section. The folder matlab must be on the path, see README. Linux only.
-% Duration: 5 minutes; the first time 10 minutes more for the aerodynamic coefficients and 8 minutes for the simulations with
+% Duration: 5 minutes; the first time 10 minutes more for the aerodynamic coefficients and 5 minutes for the simulations with
 % OpenFAST, from which the wind and the settings of the filter are taken.
 
 setupCADynTurb(true)
@@ -14,8 +14,8 @@ out_dir= fullfile(model_dir, 'generated_mpc');
 T_sim= 200;   % s
 
 %% Simulations with OpenFAST and the standard controller at 8, 13 and 18 m/s
-if ~isfolder(refSimSetDir('5MW-examples')), makeRefSimSet(fullfile(cdt_dir, 'ref_sim', 'openFAST_config_examples.xlsx'), '5MW-examples'), end
-ref= getRefSimSet('5MW-examples', '1p2_URef-13_maininput.fst');
+if ~isfolder(refSimSetDir('5MW-standard')), makeRefSimSet(fullfile(cdt_dir, 'ref_sim', 'openFAST_config_standard.xlsx'), '5MW-standard'), end
+ref= getRefSimSet('5MW-standard', '1p2_URef-13_maininput.fst');
 d_ref= getsampleusingtime(loadData(ref.files{1}), 0, T_sim);
 
 %% MPC and Kalman filter

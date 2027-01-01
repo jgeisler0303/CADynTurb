@@ -39,7 +39,7 @@ clc
 [acados_model_solver, model_info]= make_acados_sim(param, model_name, gen_dir);
 
 %% run acados simulation
-fast_file= fullfile(CADynTurb_dir, 'ref_sim/sim_no_inflow/impulse_URef-12_maininput.fst');
+fast_file= fullfile(refSimSetDir('5MW-standard'), 'sim', 'impulse_URef-13_maininput.fst');
 d_FAST= loadData(fast_file);
 
 load('params_config.mat')
@@ -53,7 +53,7 @@ compileAcados(model_name, model_dir, gen_dir)
 
 %% compare acados stand-alone simulator with OpenFAST
 cd(gen_dir)
-fast_file= fullfile(CADynTurb_dir, 'ref_sim/sim_no_inflow/impulse_URef-12_maininput.fst');
+fast_file= fullfile(refSimSetDir('5MW-standard'), 'sim', 'impulse_URef-13_maininput.fst');
 
 [~, base_file]= fileparts(fast_file);
 sim_file= fullfile(gen_dir, [strrep(base_file, '_maininput', '_acados') '.outb']);
@@ -78,7 +78,7 @@ fun_f = Function('funf', {model.x, model.u, model.p}, {model.f_descr_expr});
 x = [0, 0, 0, 1.2]';
 u = [12, 10e3, 0]';
 
-fast_file= fullfile(CADynTurb_dir, 'ref_sim/sim_no_inflow/impulse_URef-12_maininput.fst');
+fast_file= fullfile(refSimSetDir('5MW-standard'), 'sim', 'impulse_URef-13_maininput.fst');
 wind_dir= '';
 d_FAST= loadData(fast_file);
 

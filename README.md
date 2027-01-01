@@ -46,4 +46,4 @@ Then run the examples in this order (F5):
 | ``example_T1_enmpc_mpc`` | MPC with a simple turbine model in turbulent wind, with exact and with estimated states | 5 minutes |
 | ``example_T1_enmpc_dll`` | MPC as controller DLL in OpenFAST, compared with the standard controller | 8 minutes |
 
-The first run takes about 10 minutes more for the aerodynamic coefficients and about 8 minutes for the reference simulations with OpenFAST. The last two examples run on Linux only.
+The first run takes about 10 minutes more for the aerodynamic coefficients and about 5 minutes for the reference simulations with OpenFAST, if the setup has not created them. The last two examples run on Linux only.

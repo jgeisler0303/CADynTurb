@@ -1,9 +1,8 @@
 function set_dir = makeRefSimSet(config_xlsx, set_name, opts)
 % Create a set of reference simulations with AMPoWS and OpenFAST in a directory of its own: copies the AMPoWS
 % configuration, the turbine files and the output list there, records where everything came from (provenance.txt),
-% writes all input files and runs all simulations with make. An existing set is never changed: a changed
-% configuration needs a new name. After an error the unfinished set is renamed to <set_name>_failed. Linux only (make,
-% sha256sum).
+% writes all input files and runs all simulations. An existing set is never changed: a changed
+% configuration needs a new name. After an error the unfinished set is renamed to <set_name>_failed.
 %
 % config_xlsx       AMPoWS configuration; its paths are relative to the set (./<turbine>/..., ./sim, ./wind)
 % set_name          name of the set, see refSimSetDir for its location
@@ -11,7 +10,8 @@ function set_dir = makeRefSimSet(config_xlsx, set_name, opts)
 % opts.TurbineDir   turbine files including DISCON.dll, default 5MW_Baseline
 % opts.Root         parent directory of the set, default see refSimSetDir
 % opts.Run          false: only write the input files
-% opts.Jobs         number of parallel OpenFAST processes
+% opts.Jobs         number of parallel processes; Windows has no make and runs one simulation after the other
+% opts.Make         false: run without make, default on Windows
 %
 % Read the results with getRefSimSet. See also: deriveSimSet
 arguments
@@ -22,6 +22,7 @@ arguments
     opts.Root (1,:) char = ''
     opts.Run (1,1) logical = true
     opts.Jobs (1,1) double = 8
+    opts.Make (1,1) logical = ~ispc
 end
 
 cdt_dir = getenv('CADYNTURB_DIR');
@@ -63,8 +64,14 @@ openFAST_preprocessor(fullfile(set_dir, 'openFAST_config.xlsx'), openfast_exe, t
 if opts.Run
     sim_rel = readcell(fullfile(set_dir, 'openFAST_config.xlsx'), 'Sheet', 'config', 'Range', 'B10');
     sim_dir = fullfile(set_dir, sim_rel{1});
-    status = system(sprintf('make -C "%s" -j %d > "%s" 2>&1', sim_dir, opts.Jobs, fullfile(set_dir, 'make.log')));
-    if status, error('make failed, see %s', fullfile([set_dir '_failed'], 'make.log')); end
+    if opts.Make
+        status = system(sprintf('make -C "%s" -j %d > "%s" 2>&1', sim_dir, opts.Jobs, fullfile(set_dir, 'make.log')));
+        if status, error('make failed, see %s', fullfile([set_dir '_failed'], 'make.log')); end
+    else
+        wind_rel = readcell(fullfile(set_dir, 'openFAST_config.xlsx'), 'Sheet', 'config', 'Range', 'B11');
+        runAll(turbsim_exe, fullfile(set_dir, wind_rel{1}), '*_turbsim.inp')
+        runAll(openfast_exe, sim_dir, '*_maininput.fst')
+    end
     % OpenFAST may abort after writing a partial .outb, which make treats as success
     logs = dir(fullfile(sim_dir, '*_maininput.log'));
     bad = {};
@@ -81,6 +88,18 @@ fclose(fopen(finishedFile(set_dir), 'w'));
 clear c
 end
 
+
+function runAll(exe, folder, pattern)
+old_dir = cd(folder); c = onCleanup(@() cd(old_dir));
+files = dir(pattern);
+for i = 1:numel(files)
+    [~, name] = fileparts(files(i).name);
+    fprintf('%s: %s (%d of %d)\n', char(datetime('now', 'Format', 'HH:mm')), files(i).name, i, numel(files))
+    % "call": cmd removes the first and last quotation mark of a command that starts with one
+    cmd = ['"' exe '" "' files(i).name '" > "' name '.log" 2>&1']; if ispc, cmd = ['call ' cmd]; end %#ok<AGROW>
+    if system(cmd), error('makeRefSimSet:failed', 'Simulation "%s" failed, see "%s.log" in the folder "%s_failed"', files(i).name, name, fileparts(fileparts(fullfile(folder, 'x')))); end
+end
+end
 
 function file = finishedFile(set_dir)
 file = fullfile(set_dir, '.finished');
@@ -133,6 +152,11 @@ if ~isempty(v) && ~contains(s, v), s = [s ' ' v]; end
 end
 
 function s = sha256(file)
-[st, out] = system(['sha256sum "' file '"']);
-if st, s = 'unknown'; else, s = strtok(out); end
+if ispc
+    [st, out] = system(['certutil -hashfile "' file '" SHA256']);
+else
+    [st, out] = system(['sha256sum "' file '"']);
+end
+s = regexp(out, '\<[0-9a-fA-F]{64}\>', 'match', 'once');
+if st || isempty(s), s = 'unknown'; end
 end

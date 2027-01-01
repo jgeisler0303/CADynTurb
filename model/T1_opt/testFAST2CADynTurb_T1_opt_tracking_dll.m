@@ -166,8 +166,8 @@ parameter_names{end+1} = 'max_iter';
 DLL_InFile = writeModelParams(param, ocp_path, parameter_names);
 
 %% Possible OpenFAST simulations as reference and for wind
-sim_dir= fullfile(CADynTurb_dir, 'ref_sim/sim_dyn_inflow');
-ref_sims= get_ref_sims(sim_dir, '1p1*_maininput.fst');
+sim_dir= fullfile(refSimSetDir('5MW-standard'), 'sim');
+ref_sims= get_ref_sims(sim_dir, '1p2*_maininput.fst');
 
 %% Run comparison of MPC and classic DISCON via standalone simulators
 clc
@@ -175,10 +175,10 @@ cd(gen_dir)
 figures_dir = fullfile(ocp_path, 'Classic_vs_MPC');
 status = mkdir(figures_dir);
 
-VV = 12;
+VV = 13;
 
 for v = VV
-    i= find(ref_sims.vv==v & ref_sims.yaw==0)';
+    i= find(ref_sims.vv==v)';
     ref_sim_file = ref_sims.files{i};
 
     disp('#### Simulating classic DISCON')

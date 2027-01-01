@@ -51,19 +51,19 @@ mc = mex.getCompilerConfigurations('C++', 'Selected');
 setenv('CPP', mc.Details.CompilerExecutable)
 set_path
 
-%% Install OpenFast and make reference simulations
+%% Install OpenFAST for the reference simulations
+make_ref_sims= false;
 if ~strcmp(getenv('NO_REF_SIM'), 'true')
-    if ~exist(fullfile(CADynTurb_dir, 'ref_sim/sim_dyn_inflow'), 'dir') || ~exist(fullfile(CADynTurb_dir, 'ref_sim/sim_no_inflow'), 'dir')
-        fprintf(['To get started, it is suggested to provide some reference simulations.' newline ...
+    setenv('CADYNTURB_DIR', CADynTurb_dir)
+    if ~isfolder(refSimSetDir('5MW-standard'))
+        fprintf(['The examples and the scripts in the folder "model" compare with reference simulations of the NREL 5 MW turbine.' newline ...
             'For these you will also need the OpenFAST turbine simulation program.' newline ...
             'In the following you will have the opportunity to download or install this program.' newline ...
-            'If you don''t ever want use reference simulations, please set the environment variable "NO_REF_SIM" to "true" in the file "my_configCADynTurb".'])
-        if askYesNo('Do you want to proceed with the process to generate reference simulations.', true)
-            openfast_path = check_installOpenFAST(CADynTurb_dir);
-            turbsim_path = check_installTurbSim(CADynTurb_dir);
-            check_installDISCON(CADynTurb_dir)
-
-            makeRefSim(CADynTurb_dir, openfast_path, turbsim_path)
+            'If you never want to use reference simulations, please set the environment variable "NO_REF_SIM" to "true" in the file "my_configCADynTurb".' newline])
+        make_ref_sims= askYesNo('Do you want to proceed with the process to generate reference simulations.', true);
+        if make_ref_sims
+            setenv('OPENFAST', check_installOpenFAST(CADynTurb_dir))
+            setenv('TURBSIM', check_installTurbSim(CADynTurb_dir))
         end
     end
 end
@@ -98,6 +98,10 @@ if ~isempty(getenv('ACADOS_INSTALL_DIR'))
 end
 
 setenv('CADYNTURB_DIR', CADynTurb_dir)
+
+if make_ref_sims
+    makeRefSimSet(fullfile(CADynTurb_dir, 'ref_sim', 'openFAST_config_standard.xlsx'), '5MW-standard', 'Jobs', 4)
+end
 
 if acados_wanted
     setenv('CADYNTURB_SETUP', 'SUCCESS_WITH_ACADOS')

@@ -37,18 +37,18 @@ compileModel(model_name, model_dir, gen_dir, files_to_generate)
 
 %% compare stand-alone simulator with OpenFAST
 cd(gen_dir)
-% fast_file= fullfile(CADynTurb_dir, 'ref_sim/sim_dyn_inflow/impulse_URef-12_maininput.fst');
+% fast_file= fullfile(refSimSetDir('5MW-standard'), 'sim', 'impulse_URef-13_maininput.fst');
 % wind_dir= '';
 % 
 % [~, base_file]= fileparts(fast_file);
 % sim_file= fullfile(gen_dir, [strrep(base_file, '_maininput', '') '.outb']);
 
-sim_dir= fullfile(CADynTurb_dir, 'ref_sim/sim_dyn_inflow');
-wind_dir= fullfile(CADynTurb_dir, 'ref_sim/wind');
+sim_dir= fullfile(refSimSetDir('5MW-standard'), 'sim');
+wind_dir= fullfile(refSimSetDir('5MW-standard'), 'wind');
 
-ref_sims= get_ref_sims(sim_dir, '1p1*_maininput.outb');
-v= 12;
-i= find(ref_sims.vv==12 & ref_sims.yaw==0)';
+ref_sims= get_ref_sims(sim_dir, '1p2*_maininput.outb');
+v= 13;
+i= find(ref_sims.vv==13)';
 fast_file= strrep(ref_sims.files{i}, '.outb', '.fst');
 
 [~, base_file]= fileparts(fast_file);
