@@ -18,6 +18,8 @@ function P= collectENMPCParams(build, scaled_ocp, ekf, settings)
 %   wind_decay_time              prediction: the wind returns to its mean with this time constant (s). Without: constant wind
 %   <name>                       value of a parameter added with ocpAddParameter, e.g. a cost weight. Default: that of the definition
 %   act0, ekf_v0                 start values: [torque (Nm), pitch (rad)], wind speed (m/s). Without: the first measurements
+%   start_omega, start_Tgen      without act0: start torque (Nm) as a function of the rotor speed (rad/s), linear in between,
+%                                instead of the measured torque, which is 0 in the first step of OpenFAST (mpcStartTorque)
 %   dt                           time step of the simulation (s)
 %   pitch_meas                   true: use the measured pitch angle, false: the commanded one
 %   out_lead                     0: commands for the time of the call (OpenFAST), 1: for one time step later
@@ -37,7 +39,7 @@ n_out= size(ekf.R0, 1);
 % defaults
 s= struct('dt', 0.01, 'pitch_meas', false, 'out_lead', 0, 'cmd_delay', 0, 'notch_on', false, 'notch_zeta_p', 0.25, 'notch_zeta_z', 0.025, ...
     'T_mean', 300, 'lamE_min', 0, 'lamE_clamp', true);
-optional= {'nlp_max_iter', 'lambda_E', 'wind_decay_time', 'act0', 'ekf_v0', 'log_file'};
+optional= {'nlp_max_iter', 'lambda_E', 'wind_decay_time', 'act0', 'ekf_v0', 'start_omega', 'start_Tgen', 'log_file'};
 added= setdiff(scaled_ocp.p_added(cellfun(@(n) isscalar(scaled_ocp.p_idx.(n)), scaled_ocp.p_added)), {'lambda_E'}, 'stable');
 twice= intersect(added, [fieldnames(s)' optional]);
 if ~isempty(twice), error('collectENMPCParams:twice', 'collectENMPCParams: defined twice: %s', strjoin(twice, ', ')), end
@@ -47,6 +49,7 @@ if ~isempty(unknown), error('collectENMPCParams:unknown', 'collectENMPCParams: u
 for f= fieldnames(settings)', s.(f{1})= settings.(f{1}); end
 has_lam= isfield(scaled_ocp.p_idx, 'lambda_E');
 if has_lam, need(s, {'nlp_max_iter', 'lambda_E'}, 'settings'), else, need(s, {'nlp_max_iter'}, 'settings'), end
+if isfield(s, 'start_omega') ~= isfield(s, 'start_Tgen'), error('collectENMPCParams:start', 'collectENMPCParams: start_omega and start_Tgen belong together'), end
 
 P= struct('codegen_tag', build.tag);
 if isfield(s, 'lambda_E') && isstruct(s.lambda_E)
