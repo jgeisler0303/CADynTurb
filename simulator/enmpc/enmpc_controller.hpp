@@ -296,6 +296,12 @@ public:
         n_cmd_delay= (int)std::lround(C.scalar("cmd_delay", 0)/dt);
         if(n_cmd_delay<0) throw std::runtime_error("enmpc: cmd_delay must be >= 0");
         if(C.has("act0")) { std::vector<double> a= C.vec("act0", 2); act0_cfg= true; a0[0]= a[0]; a0[1]= a[1]; }
+        // start torque as a function of the rotor speed: OpenFAST reports the torque 0 in the first step
+        if(C.has("start_omega")) {
+            start_omega= C.vec("start_omega"); start_Tgen= C.vec("start_Tgen");
+            if(start_omega.size()<2 || start_omega.size()!=start_Tgen.size()) throw std::runtime_error("enmpc: start_omega and start_Tgen must have the same length, at least 2");
+            for(size_t i= 1; i<start_omega.size(); ++i) if(!(start_omega[i]>start_omega[i-1])) throw std::runtime_error("enmpc: start_omega must increase");
+        }
         setup_ekf();
         setup_mpc();
         notch_on= C.scalar("notch_on", 0)!=0;
@@ -344,6 +350,8 @@ public:
         if(!started) {
             if(k!=0) throw std::runtime_error("enmpc: the first call must be at t = 0");
             a[0]= act0_cfg ? a0[0] : Tgen_meas;
+            if(!act0_cfg && !start_omega.empty())
+                a[0]= interp_lin(start_omega, start_Tgen.data(), std::min(std::max(gen_speed/GB, start_omega.front()), start_omega.back()));
             a[1]= act0_cfg ? a0[1] : theta_meas;
             r[0]= r[1]= 0;
         } else if(k!=k_last + 1) throw std::runtime_error("enmpc: calls must come every dt (sample " + std::to_string(k) + " after " + std::to_string(k_last) + ")");
@@ -417,6 +425,7 @@ private:
     int n_cmd_delay= 0;
     std::deque<std::array<double, 2>> hist_act, hist_y;
     bool act0_cfg= false;
+    std::vector<double> start_omega, start_Tgen;
     double a0[2];
     // actuator state: position/rate at the current sample, at the MPC step start, command
     double a[2], r[2], as[2], rs[2], cmd[4], y_out[2];
