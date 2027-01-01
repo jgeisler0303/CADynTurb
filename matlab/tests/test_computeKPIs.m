@@ -13,6 +13,15 @@ expected = 2*A*f^(1/m);
 assert(abs(k.TwrBsFA_del/expected - 1) < 1e-3, 'sine DEL %g, expected %g', k.TwrBsFA_del, expected)
 assert(abs(k.TwrBsFA_absmax - A) < 1e-3)
 
+%% DEL of the example in ASTM E1049-85 (ranges 3, 4, 6, 8, 9 with 0.5, 1.5, 0.5, 1, 0.5 cycles)
+d = tscollection((0:8)');
+d = d.addts(timeseries([-2 1 -3 5 -1 3 -4 4 -2]', (0:8)', 'Name', 'TwrBsMyt'));
+c = kpiDefaults(); c = c(c.name == "TwrBsFA", :);
+for m = [1 3]
+    c.m = m; k = computeKPIs(d, 'TStart', 0, 'Channels', c);
+    assert(abs(k.TwrBsFA_del - (sum([0.5 1.5 0.5 1 0.5].*[3 4 6 8 9].^m)/8)^(1/m)) < 1e-9)
+end
+
 %% Multi-blade channels are averaged over blades
 d = tscollection(t);
 for b = 1:3

@@ -8,7 +8,7 @@ function k = computeKPIs(d, opts)
 % k has one field <name>_<operation> per KPI, the evaluated duration T_eval (s) and the energy E_kWh. KPIs whose signals
 % are not in d are left out with a warning (identifier computeKPIs:missingSignal). Signals may have several columns
 % (e.g. blades). DELs use 1 Hz equivalent cycles over the evaluated duration and load ranges, not amplitudes.
-% Needs the Signal Processing Toolbox (rainflow).
+% Load cycles are counted with rainflow of the Signal Processing Toolbox, without the toolbox by the same method here.
 arguments
     d tscollection
     opts.TStart (1,1) double = 30
@@ -64,6 +64,27 @@ end
 
 function v = del(x, m, T)
 % Rainflow DEL with Neq = 1 Hz * T (ranges, not amplitudes).
-c = rainflow(x);
+if exist('rainflow', 'file'), c = rainflow(x); else, c = countCycles(x); end
 v = (sum(c(:, 1) .* c(:, 2).^m) / T)^(1/m);
+end
+
+function c = countCycles(x)
+% Rainflow counting of ASTM E1049-85, 5.4.4. Rows of c: number of cycles (0.5 or 1), range
+x = x([true; diff(x) ~= 0]);
+if numel(x) < 2, c = zeros(0, 2); return, end
+x = x([true; diff(sign(diff(x))) ~= 0; true]);   % reversals
+c = zeros(numel(x), 2); nc = 0;
+s = zeros(numel(x), 1); n = 0;   % reversals not yet counted
+for i = 1:numel(x)
+    n = n + 1; s(n) = x(i);
+    while n >= 3 && abs(s(n) - s(n-1)) >= abs(s(n-1) - s(n-2))
+        nc = nc + 1; c(nc, 2) = abs(s(n-1) - s(n-2));
+        if n == 3   % contains the start: half a cycle
+            c(nc, 1) = 0.5; s(1:2) = s(2:3); n = 2;
+        else
+            c(nc, 1) = 1; s(n-2) = s(n); n = n - 2;
+        end
+    end
+end
+c = [c(1:nc, :); 0.5*ones(n-1, 1) abs(diff(s(1:n)))];
 end
