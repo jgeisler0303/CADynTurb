@@ -3,7 +3,7 @@
 % states and wind speed, then with those estimated by a Kalman filter. It is a quick test before the simulation with OpenFAST
 % (example_T1_enmpc_dll).
 %
-% Run the whole script (F5) or section by section. The folder matlab must be on the path, see README. Linux only.
+% Run the whole script (F5) or section by section. The folder matlab must be on the path, see README.
 % Duration: 5 minutes; the first time 10 minutes more for the aerodynamic coefficients and 5 minutes for the simulations with
 % OpenFAST, from which the wind and the settings of the filter are taken.
 

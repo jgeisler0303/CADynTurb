@@ -21,6 +21,7 @@ if ~exist('TEST_MODE', 'var') || ~TEST_MODE; return; end
 
 %% calculate parameters
 clc
+clear ocp_solver   % before its DLL is unloaded
 clear mex
 cd(model_dir)
 if exist('./params.mat', 'file')
@@ -129,7 +130,7 @@ ocp.solver_options.regularize_method = 'NO_REGULARIZE';
 ocp.solver_options.nlp_solver_max_iter = 200; % This value cann not be exceeded when later setting ocp_solver.set('nlp_solver_max_iter', 10)
 
 % Create solver
-ocp_solver = AcadosOcpSolver(ocp);
+ocp_solver = newAcadosSolver(ocp);
 
 %% Solve OCP
 clc

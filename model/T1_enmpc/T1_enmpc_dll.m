@@ -1,5 +1,5 @@
 function D= T1_enmpc_dll(s, fst_file, out_dir, sim_files, opts)
-% Builds the complete T1_enmpc controller as DLL for OpenFAST: MPC, Kalman filter, compilation. Linux only.
+% Builds the complete T1_enmpc controller as DLL for OpenFAST: MPC, Kalman filter, compilation.
 %
 % s, fst_file, out_dir   see T1_enmpc_ocp
 % sim_files              simulations for the settings of the Kalman filter, one per mean wind speed, see T1_enmpc_ekf

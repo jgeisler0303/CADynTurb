@@ -15,6 +15,8 @@ function [solver, scaled_ocp]= ocpBuild(def)
 % def.grid.time_steps         length of the time steps (s)
 % def.solver                  solver options of acados; def.solver_creation: optional struct for AcadosOcpSolver
 %
+% Windows: building a solver again under the same name deletes the previous one, also if it is still in a variable.
+%
 % scaled_ocp                  the scaled problem as solved: names, scales (Sx, Su), expressions, limits and functions, for
 %                             ocpSolve, ocpSteadyOptimum and ocpStoredEnergyValue
 % scaled_ocp.limits           where each limit is in the acados solver: .name, .lb, .ub (physical units), .soft, .type ('x', 'u' or
@@ -219,7 +221,7 @@ if isfield(def, 'solver_creation')
         creation.(fc{i})= def.solver_creation.(fc{i});
     end
 end
-solver= AcadosOcpSolver(ocp, creation);
+solver= newAcadosSolver(ocp, creation);
 
 scaled_ocp.name= def.name;
 scaled_ocp.x_names= def.x_names;

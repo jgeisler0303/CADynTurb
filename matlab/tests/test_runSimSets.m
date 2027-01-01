@@ -1,4 +1,4 @@
-% Unit test for runSimSets with makefiles that only write log files; run with runtests('matlab/tests/test_runSimSets.m'). Needs make.
+% Unit test for runSimSets with makefiles, on Windows a batch file instead of OpenFAST, that only write log files; run with runtests('matlab/tests/test_runSimSets.m'). Linux: needs make.
 root = tempname; c = onCleanup(@() rmdir(root, 's'));
 ok = 'OpenFAST terminated normally.'; txt = {ok, ok, 'Aborting OpenFAST.'};
 S = cell(1, 3);
@@ -6,7 +6,12 @@ for i = 1:3
     S{i} = struct('set_dir', fullfile(root, sprintf('s%d', i)), 'sim_dir', fullfile(root, sprintf('s%d', i), 'sim'));
     mkdir(S{i}.sim_dir)
     S{i}.cases = {fullfile(S{i}.sim_dir, 'a.fst'), fullfile(S{i}.sim_dir, 'b.fst')};
+    writelines(txt{i}, fullfile(S{i}.sim_dir, 'result.txt'))
     writelines(["all: a.log b.log"; "%.log:"; sprintf("\techo '%s' > $@", txt{i})], fullfile(S{i}.sim_dir, 'Makefile'))
+end
+if ispc
+    old = getenv('OPENFAST'); c_env = onCleanup(@() setenv('OPENFAST', old));
+    setenv('OPENFAST', fullfile(root, 'openfast.bat')), writelines(["@echo off"; "type result.txt"], getenv('OPENFAST'))
 end
 
 %% All sets are run

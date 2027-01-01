@@ -4,7 +4,7 @@
 % One simulation per wind speed shows how the controller works, but does not prove an improvement: that needs several
 % simulations with different wind at each wind speed (kpiPairedCompare).
 %
-% Run the whole script (F5) or section by section. The folder matlab must be on the path, see README. Linux only.
+% Run the whole script (F5) or section by section. The folder matlab must be on the path, see README.
 % Duration: 8 minutes; the first time 10 minutes more for the aerodynamic coefficients and 5 minutes for the simulations with
 % the standard controller.
 
