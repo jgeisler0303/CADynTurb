@@ -66,6 +66,7 @@ buildModel(ekf_model_name, fileparts(ekf_model_path), ekf_model_path, {'_direct.
 
 %% make acados OCP
 clc
+clear ocp_solver   % before its DLL is unloaded
 clear mex
 cd(gen_dir)
 
@@ -146,7 +147,7 @@ ocp.solver_options.regularize_method = 'NO_REGULARIZE';
 ocp.solver_options.nlp_solver_max_iter = 200; % This value cann not be exceeded when later setting ocp_solver.set('nlp_solver_max_iter', 10)
 
 % Create solver
-ocp_solver = AcadosOcpSolver(ocp);
+ocp_solver = newAcadosSolver(ocp);
 
 %% Compile MPC DISCON
 clc

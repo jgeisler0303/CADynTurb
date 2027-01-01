@@ -26,6 +26,22 @@ assert(tr1.status == 0 && tr2.status == 0)
 % -z + w*u^2: u = (time left)/(2*w)
 assert(abs(tr2.u(1) - 2/(2*10)) < 0.01 && tr1.u(1) > 0.9)
 
+%% build again under the same name while the previous solver still exists
+[def, clean]= ocpTestIntegrator('again');
+[solver, sc]= ocpBuild(def);
+tr1= ocpSolve(solver, sc, 0, def.p_values);
+def= ocpLimit(def, 'z', [-inf 1]);
+[solver2, sc]= ocpBuild(def);
+tr2= ocpSolve(solver2, sc, 0, def.p_values);
+i= 16;   % 1.5 s; the last input has nearly no effect on the cost
+assert(tr1.status == 0 && tr2.status == 0 && abs(tr1.x(i) - 1.5) < 1e-4 && abs(tr2.x(i) - 1) < 1e-4, '%g %g', tr1.x(i), tr2.x(i))
+if ispc, assert(~isvalid(solver) && isvalid(solver2)), end
+clear solver   % must not harm the new solver
+tr2= ocpSolve(solver2, sc, 0, def.p_values);
+assert(tr2.status == 0)
+[~, sc]= ocpBuild(def);   % solver deleted at once, its DLL still loaded
+[~, sc]= ocpBuild(def);
+
 %% errors: missing or zero scale, unknown name, wrong weight, second limit of the same kind
 [def, clean]= ocpTestIntegrator('err');
 d= def; d.scale.x= NaN; assert(strcmp(error_of(@() ocpBuild(d)), 'ocpBuild:scale'))

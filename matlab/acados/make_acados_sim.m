@@ -18,6 +18,6 @@ else
 end
 
 %% create integrator
-sim_solver = AcadosSimSolver(sim);
+sim_solver = newAcadosSolver(sim);
 sim_solver.sim.model= model;
 

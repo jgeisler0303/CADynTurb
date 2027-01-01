@@ -48,6 +48,7 @@ param.w_cost= zeros(1, 9); % just some values, not needed here
 
 %% generate and compile all source code
 clc
+clear ocp_solver   % before its DLL is unloaded
 clear mex
 cd(model_dir)
 genCode([model_name '.mac'], gen_dir, files_to_generate, param, tw_sid, bd_sid, [0 1]);
@@ -57,6 +58,7 @@ copyfile(fullfile(model_dir, 'calc_tracking_references.m'), gen_dir)
 buildModel(sim_model_name, fileparts(sim_model_path), sim_model_path, {'_direct.hpp', '_param.hpp', 'model_indices.m', 'model_parameters.m'}, fst_file);
 
 %% make acados OCP
+clear ocp_solver   % before its DLL is unloaded
 clear mex
 clc
 cd(gen_dir)
@@ -138,7 +140,7 @@ ocp.solver_options.regularize_method = 'NO_REGULARIZE';
 ocp.solver_options.nlp_solver_max_iter = 200; % This value cann not be exceeded when later setting ocp_solver.set('nlp_solver_max_iter', 10)
 
 % Create solver
-ocp_solver = AcadosOcpSolver(ocp);
+ocp_solver = newAcadosSolver(ocp);
 
 %% Prepare MPC simulation, use a slightly more detailed model for simulation (T1B1cG), this of course, must be generated first
 % load wind data from FAST simulation
