@@ -6,9 +6,19 @@
 //       second-use reproducer: runs the DISCON entry (iStatus 0, 1..., -1, float32 swap) over n samples
 //       twice in one process, then dlclose, dlopen and a third run; the three output sequences must be
 //       bitwise equal. Exit code 0: no crash and equal outputs.
-#include <dlfcn.h>
-#include <cmath>
 #include <cstdio>
+#ifdef _WIN32
+#include <windows.h>
+#define RTLD_NOW 0
+#define RTLD_LOCAL 0
+static void *dlopen(const char *f, int) { return (void*)LoadLibraryA(f); }
+static void *dlsym(void *h, const char *n) { return (void*)GetProcAddress((HMODULE)h, n); }
+static int dlclose(void *h) { return FreeLibrary((HMODULE)h) ? 0 : 1; }
+static const char *dlerror() { static char s[40]; snprintf(s, sizeof(s), "error %lu", GetLastError()); return s; }
+#else
+#include <dlfcn.h>
+#endif
+#include <cmath>
 #include <cstring>
 #include <fstream>
 #include <sstream>

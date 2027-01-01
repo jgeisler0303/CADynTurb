@@ -1,5 +1,5 @@
 function S = deriveSimSet(src_set, set_dir, o)
-% Derive an OpenFAST simulation set (AMPoWS + make, as makeRefSimSet) from a reference set, for another
+% Derive an OpenFAST simulation set (AMPoWS, as makeRefSimSet) from a reference set, for another
 % controller: the same turbine deck, OutList, initial conditions and turbulent wind (the source set's
 % .bts files, not regenerated), only the Bladed-style DLL and its input file differ.
 %
@@ -16,11 +16,12 @@ function S = deriveSimSet(src_set, set_dir, o)
 %                     '<group>-v<v>_maininput'
 %           .TMax     optional simulation time (s); default the source group's Duration
 %           .servodyn optional struct of further ServoDyn parameters for all cases (e.g. DLL_DT)
-%           .run      run it (runSimSets, default true); .jobs parallel OpenFAST processes (default 8)
+%           .run      run it (runSimSets, default true); .jobs parallel OpenFAST processes (default 8,
+%                     on Windows at most the number of cores)
 % S         .set_dir, .sim_dir, .ctrl_dir, .cases (fst files, ordered as o.v within each group, groups
 %           in o.group's order), .case_v, .case_group (speed and source group per case)
 %
-% Running fails if any OpenFAST log lacks "terminated normally" (as makeRefSimSet). Linux only (make, sha256sum).
+% Running fails if any OpenFAST log lacks "terminated normally" (as makeRefSimSet).
 arguments
     src_set (1,:) char
     set_dir (1,:) char
@@ -135,6 +136,8 @@ if isempty(x) || (~ischar(x) && ~isstring(x) && all(ismissing(x))), x = ''; end
 end
 
 function s = sha256(file)
-[st, out] = system(['sha256sum "' file '"']);
-if st, s = 'unknown'; else, s = strtok(out); end
+if ispc, cmd = ['certutil -hashfile "' file '" SHA256']; else, cmd = ['sha256sum "' file '"']; end
+[st, out] = system(cmd);
+s = regexp(out, '\<[0-9a-fA-F]{64}\>', 'match', 'once');
+if st || isempty(s), s = 'unknown'; end
 end

@@ -1,6 +1,6 @@
 % Test of the MPC controller DLL (compileENMPC_DISCON, collectENMPCParams, loadENMPCLog, simulator/DISCON_ENMPC.cpp) with a small
 % MPC and the Kalman filter of the model T1_est, both generated in a temporary folder. Run with
-% runtests('matlab/tests/test_compileENMPC_DISCON.m'). Linux, needs Maxima and a C++ compiler.
+% runtests('matlab/tests/test_compileENMPC_DISCON.m'). Needs Maxima and a C++ compiler.
 repo= getenv('CADYNTURB_DIR');
 d= tempname; mkdir(d)
 old_dir= pwd;
@@ -26,9 +26,10 @@ csv= fullfile(d, 'in.csv');
 writelines(["t,gen_speed,tow_acc,pitch_meas,Tgen_meas,wind_meas"; compose('%.17g,%.17g,%.17g,%.17g,%.17g,%.17g', ...
     [[M.t]; [M.gen_speed]; [M.tow_fa_acc]; [M.pitch]; [M.Tgen]; [M.vwind]]')], csv)
 exe= fullfile(d, 'test_enmpc_dll');
-[st, txt]= system(sprintf('g++ -std=c++17 -O1 -I"%s" -o "%s" "%s" -ldl', fullfile(repo, 'simulator'), exe, fullfile(repo, 'simulator', 'enmpc', 'test_enmpc_dll.cpp')));
+if ispc, exe= [exe '.exe']; call= 'call '; lib= '-static'; else, call= ''; lib= '-ldl'; end   % call: cmd removes the first and last quotation mark
+[st, txt]= system(sprintf('g++ -std=c++17 -O1 -I"%s" -o "%s" "%s" %s', fullfile(repo, 'simulator'), exe, fullfile(repo, 'simulator', 'enmpc', 'test_enmpc_dll.cpp'), lib));
 assert(st == 0, '%s', txt)
-replay= @(cfg, out, n) system(sprintf('"%s" replay "%s" "%s" "%s" "%s" %d 2>&1', exe, B.dll, cfg, csv, fullfile(d, out), n));
+replay= @(cfg, out, n) system(sprintf('%s"%s" replay "%s" "%s" "%s" "%s" %d 2>&1', call, exe, B.dll, cfg, csv, fullfile(d, out), n));
 n= 300;   % 3 s
 result= @(out) readmatrix(fullfile(d, out));
 [st, txt]= replay(write(rmfield(P, 'log_file'), 'a.txt'), 'a.csv', n); assert(st == 0, '%s', txt)
@@ -75,7 +76,7 @@ L1= loadENMPCLog(fullfile(d, 'table'));
 assert(max(abs(L1.lambda_E - (0.8 - 0.6*(L1.vwind_mean - 5)/20))) < 1e-9)
 
 %% a second simulation in the same process gives the same result
-[st, txt]= system(sprintf('"%s" reload "%s" "%s" "%s" 500 2>&1', exe, B.dll, write(rmfield(P, 'log_file'), 'a.txt'), csv));
+[st, txt]= system(sprintf('%s"%s" reload "%s" "%s" "%s" 500 2>&1', call, exe, B.dll, write(rmfield(P, 'log_file'), 'a.txt'), csv));
 assert(st == 0, '%s', txt)
 
 %% the DLL does not accept a file that does not fit
@@ -101,7 +102,7 @@ o.targets= casadi.Function('enmpc_obs_targets', {v, om, th, vt}, {[v; om]/10, [1
 o.inf_x0= casadi.Function('enmpc_inf_x0', {v, om, th}, {[v; om]/10});
 B2= compileENMPC_DISCON(fullfile(d, 'dll_obs'), def.code_dir, def.name, ekf_dir, 'T1_est', struct('observer', o, 'native', false));
 assert(isfile(B2.dll) && ~strcmp(B2.tag, B.tag) && B2.tag(1) == 't')
-[st, txt]= system(sprintf('"%s" replay "%s" "%s" "%s" "%s" 50 2>&1', exe, B2.dll, write(setfield(rmfield(P, 'log_file'), 'codegen_tag', B2.tag), 'b.txt'), csv, fullfile(d, 'b.csv')));
+[st, txt]= system(sprintf('%s"%s" replay "%s" "%s" "%s" "%s" 50 2>&1', call, exe, B2.dll, write(setfield(rmfield(P, 'log_file'), 'codegen_tag', B2.tag), 'b.txt'), csv, fullfile(d, 'b.csv')));
 assert(st == 0, '%s', txt)
 
 %% help function
