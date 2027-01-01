@@ -7,7 +7,9 @@ grid= struct('n_omega', 31, 'n_v', 11, 'n_sd', 3, 'n_T', 15, 'dt', 1, 'T_disc', 
     'pitch', [0 2 5 10 15 20 25]*pi/180, 'omega_max', 1.4);
 
 %% two processes give the same table as one, in the order of the mean wind speeds
+n_threads= maxNumCompThreads(1);   % as in the other processes, the number of threads changes the rounding
 T1= ocpStoredEnergyTable(g, s, wind, [6 18], grid);
+maxNumCompThreads(n_threads);
 T2= ocpStoredEnergyTable(g, s, wind, [6 18], grid, 2, code_dir);
 assert(isequal(T1.lamE, T2.lamE) && isequal(T2.v_mean, [6 18]) && mean(T2.v{1}) < 7 && mean(T2.v{2}) > 17)
 assert(all(T1.converged) && abs(T1.J/4.4e7 - 1) < 1e-9)
