@@ -30,7 +30,8 @@ lambda_E= T1_enmpc_energy_table(D.g, s);
 cfg_file= @(v) fullfile(cfg_dir, sprintf('v%d.cfg', v)); log_file= @(v) fullfile(log_dir, sprintf('v%d', v));
 for i= 1:numel(v)
     set= struct('nlp_max_iter', 1, 'lambda_E', lambda_E, 'wind_decay_time', D.ekf(i).wind_decay_time, ...
-        'gate_revolution', T1_enmpc_gate(D.ekf(i).v_mean), 'pitch_meas', true, 'notch_on', v(i) > 9.27, 'log_file', log_file(v(i)));
+        'gate_revolution', T1_enmpc_gate(D.ekf(i).v_mean), 'pitch_meas', true, 'notch_on', v(i) > 9.27, 'log_file', log_file(v(i)), ...
+        'start_omega', D.start_omega, 'start_Tgen', D.start_Tgen);
     param= collectENMPCParams(D.build, D.scaled_ocp, D.ekf(i), set);
     writeModelParams(param, cfg_dir, fieldnames(param), sprintf('v%d.cfg', v(i)));
 end
@@ -39,7 +40,7 @@ end
 S= deriveSimSet('5MW-standard', fullfile(run_dir, 'sim'), struct('v', v, 'dll', D.build.dll, 'infile', cfg_file));
 
 %% Results
-% The first 30 s are left out: the MPC starts from the measurements, and OpenFAST reports the torque 0 in the first step.
+% The first 30 s are left out: the simulation does not start in equilibrium with the turbulent wind.
 % At 8 m/s the tower load is higher than with the standard controller, a known weakness of this controller in low wind.
 clear d K M
 for i= 1:numel(v)

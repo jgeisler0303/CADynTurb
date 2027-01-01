@@ -56,6 +56,12 @@ Q= rmfield(P, 'log_file'); Q.out_lead= 1; replay(write(Q, 'b.txt'), 'b.csv', n);
 D= result('b.csv'); assert(max(abs(D(1:end-1, 2:3) - A(2:end, 2:3)), [], 'all') < 1e-9, 'one time step earlier')
 Q= rmfield(P, 'log_file'); Q.act0= [40000 0.1]; replay(write(Q, 'b.txt'), 'b.csv', 5);
 D= result('b.csv'); assert(max(abs(D(1, 2:3) - [40000 0.1])) < 1e-9)
+om0= M(1).gen_speed/97; Q.start_omega= om0*[0.8 1.2]; Q.start_Tgen= [20000 30000]; replay(write(Q, 'b.txt'), 'b.csv', 5);
+D= result('b.csv'); assert(abs(D(1, 2) - 40000) < 1e-9, 'act0 has priority')
+Q= rmfield(Q, 'act0'); replay(write(Q, 'b.txt'), 'b.csv', 5);
+D= result('b.csv'); assert(max(abs(D(1, 2:3) - [25000 0.12])) < 1e-6, 'start torque from the rotor speed')
+Q.start_omega= om0*[0.5 0.9]; replay(write(Q, 'b.txt'), 'b.csv', 5);
+D= result('b.csv'); assert(abs(D(1, 2) - 30000) < 1e-9, 'limited to the curve')
 Q= rmfield(P, 'log_file'); Q.cmd_delay= 0.05; replay(write(Q, 'b.txt'), 'b.csv', n);
 D= result('b.csv'); assert(max(abs(D(1:6, 2:3) - [42000 0.12]), [], 'all') < 1e-9 && ~isequal(D(7:20, 2:3), A(7:20, 2:3)))
 
