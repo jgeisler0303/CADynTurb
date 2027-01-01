@@ -78,7 +78,3 @@ for  i= find(ref_sims.vv==v)'
 
     plot_timeseries_multi({d_in, d_est2, d_est_RK12}, {'RAWS', 'Q_TFA1' 'RtHSAvg', 'RtVSAvg', 'Q_B1F1' 'LSSTipVxa'}, {'FAST', 'Newmark' 'RK1'}, 0, inf, [], true, 3)
 end
-
-%% plot_timeseries_cmp(d_FAST, d_sim, {'RAWS', 'BlPitchC1', 'LSSTipPxa', 'YawBrTDxp', {'RootMxb1' 'RootMxb2' 'RootMxb3'}, {'RootMyb1' 'RootMyb2' 'RootMyb3'}})
-plot_timeseries_cmp(d_FAST, d_sim, {'RAWS', 'RootMxb1' 'RootMxb2' 'RootMxb3', 'RootMyb1' 'RootMyb2' 'RootMyb3'})
-
